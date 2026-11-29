@@ -1,0 +1,54 @@
+{
+  "units": "mm",
+  "glbUnits": "m",
+  "origin": "front left bottom",
+  "glbAxes": {
+    "right": "+X",
+    "up": "+Y",
+    "rear": "-Z"
+  },
+  "cameraElevationDeg": 30,
+  "pixelsPerMm": 9,
+  "canvasPx": [
+    1350,
+    960
+  ],
+  "originPx": [
+    566,
+    760
+  ],
+  "slidePerMmPx": [
+    6.363961030678928,
+    -3.181980515339464
+  ],
+  "depthMm": 72,
+  "enclosureHeightMm": 15,
+  "matingPinCentersMm": {
+    "fromFront": [
+      27.6,
+      31.8,
+      36,
+      40.2,
+      44.4
+    ],
+    "aboveBase": 8
+  },
+  "modules": {
+    "basic": {
+      "widthMm": 112,
+      "assembledOffsetMm": 0
+    },
+    "ble": {
+      "widthMm": 64,
+      "assembledOffsetMm": 112
+    },
+    "oled": {
+      "widthMm": 64,
+      "assembledOffsetMm": 112
+    },
+    "control": {
+      "widthMm": 78,
+      "assembledOffsetMm": 176
+    }
+  }
+}

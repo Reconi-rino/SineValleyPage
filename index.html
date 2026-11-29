@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>泛音谷 SineValley — 嵌入式音频 OEM / ODM 全链路方案 · GemFX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@300;400;500&family=Noto+Sans+SC:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- 极简高帧率顶部导航 + 业务专题 Tab + 中英切换 -->
+    <header class="top-nav" aria-label="主导航">
+      <a href="#/" class="brand-lockup" data-tab-jump="home">
+        <span class="brand-mark"></span>
+        <span id="brand-text">泛音谷 · SINEVALLEY</span>
+      </a>
+
+      <!-- 业务分栏 Tab -->
+      <nav class="tab-bar" role="tablist" aria-label="业务专题标签">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="home" id="tab-home">
+          概览
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="hardware" id="tab-hardware">
+          硬件方案
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="dsp" id="tab-dsp">
+          DSP 算法
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="app" id="tab-app">
+          App 开发
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="sn1" id="tab-sn1">
+          SN-1
+        </button>
+      </nav>
+
+      <!-- 右侧控制：主题 + 中/英切换 + 商务 -->
+      <div class="nav-controls">
+        <button id="theme-toggle" class="lang-btn mono-label" type="button" title="切换日间 / 夜间模式">
+          夜间
+        </button>
+        <button id="lang-toggle" class="lang-btn mono-label" type="button" title="Switch language / 切换中英文">
+          EN
+        </button>
+        <a href="#contact" class="nav-contact mono-label" id="nav-contact-link">商务合作</a>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         HOME OVERVIEW VIEW (Tab = home)
+         ========================================================= -->
+    <main id="home-view">
+      <!-- 01 // 生成式声学平面图形 Hero -->
+      <section class="hero-section" id="hero">
+        <canvas id="sine-valley-canvas" class="hero-graphic-canvas"></canvas>
+
+        <div class="hero-content">
+          <div class="hero-copy">
+            <div class="eyebrow mono-label" id="hero-eyebrow">
+              OEM / ODM · GEMFX 产品系列 · 软硬件与 APP 全链路打通
+            </div>
+            <h1 class="hero-title">
+              <span id="hero-title-1">藏在现代音频设备里的</span><br />
+              <span id="hero-title-2">全链路声学引擎。</span>
+            </h1>
+            <p class="hero-desc" id="hero-desc">
+              泛音谷（SineValley）专注嵌入式音频硬件、亚毫秒级纯算法 DSP、高速通信固件与全平台 App 定制开发，为乐器与音频品牌提供从硅片到屏幕的交钥匙工程交付。
+            </p>
+
+            <!-- 双延迟核心指标条 -->
+            <div class="hero-metrics">
+              <div class="h-metric">
+                <span class="h-metric-val">&lt; 0.5 ms</span>
+                <span class="h-metric-label mono-label" id="hero-m1">亚毫秒级 · 纯算法延迟</span>
+              </div>
+              <div class="h-metric-div"></div>
+              <div class="h-metric">
+                <span class="h-metric-val">1.18 ms</span>
+                <span class="h-metric-label mono-label" id="hero-m2">端到端 · 毫秒级往返</span>
+              </div>
+              <div class="h-metric-div"></div>
+              <div class="h-metric">
+                <span class="h-metric-val">4-IN-1</span>
+                <span class="h-metric-label mono-label" id="hero-m3">硬件 · 算法 · 固件 · APP</span>
+              </div>
+            </div>
+
+            <div class="hero-actions">
+              <a href="#console" class="btn-primary mono-label" id="hero-cta-console">体验全链路架构演示 ↓</a>
+              <a href="#contact" class="btn-outline mono-label" id="hero-cta-contact">预约方案对接</a>
+            </div>
+          </div>
+
+          <!-- 底部交互式 DSP 平面图形模式切换 -->
+          <div class="hero-bottom-bar">
+            <div class="dsp-mode-bar" role="group" aria-label="DSP modes">
+              <button class="mode-pill" data-mode="0" type="button">
+                <span class="mono-label">01</span> <em id="mode-0">干声直通</em>
+              </button>
+              <button class="mode-pill active" data-mode="1" type="button">
+                <span class="mono-label">02</span> <em id="mode-1">过载建模</em>
+              </button>
+              <button class="mode-pill" data-mode="2" type="button">
+                <span class="mono-label">03</span> <em id="mode-2">IR 箱体卷积</em>
+              </button>
+              <button class="mode-pill" data-mode="3" type="button">
+                <span class="mono-label">04</span> <em id="mode-3">立体声空间</em>
+              </button>
+            </div>
+            <div class="hero-hint mono-label" id="hero-hint">
+              点击画布激发谐波涟漪 · 切换模式预览声学拓扑
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 // 延迟基准 + 全链路交互实测台 + 四大核心业务 -->
+      <section class="section-block" id="technology">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-tag mono-label" id="tech-tag">
+              02 // 全链路工程能力 · FULL-STACK OEM / ODM
+            </div>
+            <h2 class="section-title" id="tech-title">
+              亚毫秒级算法内核，从底层硬件直通用户 App。
+            </h2>
+            <p class="section-lead" id="tech-lead">
+              相比单点外包拼接的方案，泛音谷将硬件前端、实时 DSP 算法、通信固件与全平台 App 全部掌握在自有工程体系内，消除跨团队联调摩擦，交付真正无缝的产品体验。
+            </p>
+          </div>
+
+          <!-- 精密延迟对比标尺 -->
+          <div class="latency-ruler">
+            <div class="ruler-header mono-label">
+              <span id="ruler-head-left">LATENCY BENCHMARK // 延迟基准实测 (48 kHz / 32-BIT)</span>
+              <span id="ruler-head-right">越短越接近纯模拟手感</span>
+            </div>
+
+            <div class="ruler-row">
+              <div class="ruler-meta">
+                <span class="ruler-name" id="r1-name">纯算法核心延迟</span>
+                <span class="ruler-note mono-label" id="r1-note">SUB-MILLISECOND · DSP 核心管线处理</span>
+              </div>
+              <div class="ruler-track">
+                <div class="ruler-fill fill-subms" style="width: 5.5%"></div>
+              </div>
+              <div class="ruler-val accent mono-label">&lt; 0.5 ms</div>
+            </div>
+
+            <div class="ruler-row">
+              <div class="ruler-meta">
+                <span class="ruler-name" id="r2-name">端到端硬件往返</span>
+                <span class="ruler-note mono-label" id="r2-note">END-TO-END · ADC → DSP → DAC 闭环</span>
+              </div>
+              <div class="ruler-track">
+                <div class="ruler-fill fill-e2e" style="width: 14%"></div>
+              </div>
+              <div class="ruler-val mono-label">1.18 ms</div>
+            </div>
+
+            <div class="ruler-row ruler-row-dim">
+              <div class="ruler-meta">
+                <span class="ruler-name" id="r3-name">传统通用音频方案</span>
+                <span class="ruler-note mono-label" id="r3-note">CONVENTIONAL · 常规缓冲架构</span>
+              </div>
+              <div class="ruler-track">
+                <div class="ruler-fill fill-legacy" style="width: 92%"></div>
+              </div>
+              <div class="ruler-val dim mono-label">8.5 ms+</div>
+            </div>
+          </div>
+
+          <!-- 交互式全链路架构演示 -->
+          <div class="fullstack-console" id="console">
+            <div class="console-top mono-label">
+              <span id="console-head">ARCHITECTURE // 全链路交互架构演示</span>
+              <span id="console-hex-status">SIM TX: 0x4A DRIVE = 0.65</span>
+            </div>
+
+            <div class="console-canvas-wrap">
+              <canvas id="pipeline-canvas" class="pipeline-canvas"></canvas>
+            </div>
+
+            <div class="console-nodes">
+              <div class="c-node">
+                <span class="mono-label c-idx" id="n1-idx">01 // 硬件前端</span>
+                <h4 id="n1-title">GemFX 核心硬件</h4>
+                <p id="n1-desc">118 dB AFE · 端到端 1.18 ms</p>
+              </div>
+              <div class="c-node">
+                <span class="mono-label c-idx" id="n2-idx">02 // 实时算法</span>
+                <h4 id="n2-title">亚毫秒级 DSP</h4>
+                <p id="n2-desc">纯算法 &lt; 0.5 ms · 物理建模 + IR</p>
+              </div>
+              <div class="c-node">
+                <span class="mono-label c-idx" id="n3-idx">03 // 无线与有线通信</span>
+                <h4 id="n3-title">高速控制链路</h4>
+                <p id="link-mini-log">BLE 5.3 / USB-MIDI · 抖动 &lt; 0.5 ms</p>
+              </div>
+              <div class="c-node c-node-interactive">
+                <span class="mono-label c-idx accent" id="n4-idx">04 // APP 实时联调（试着拖动）</span>
+                <div class="tactile-sliders">
+                  <label class="t-slider">
+                    <span class="mono-label">
+                      <span id="lbl-drive">DRIVE 过载</span>
+                      <em id="val-drive">65%</em>
+                    </span>
+                    <input type="range" id="ctrl-drive" min="0" max="100" value="65" />
+                  </label>
+                  <label class="t-slider">
+                    <span class="mono-label">
+                      <span id="lbl-space">SPACE 空间</span>
+                      <em id="val-space">42%</em>
+                    </span>
+                    <input type="range" id="ctrl-space" min="0" max="100" value="42" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 四大主营业务矩阵（每项支持点击直达对应专题 Tab） -->
+          <div class="pillars-grid" id="pillars-grid"></div>
+
+          <!-- OEM / ODM 三种合作模式 -->
+          <div class="odm-matrix" id="odm-matrix"></div>
+        </div>
+      </section>
+
+      <!-- 03 // 自有品牌实验室 · SN-1 磁吸模块化合成器 -->
+      <section class="section-block section-sn1" id="sn1">
+        <div class="container">
+          <div class="sn1-top-header">
+            <div class="sn1-intro">
+              <div class="section-tag mono-label" id="sn1-tag">03 // 自有品牌实验室 · OWN-BRAND LAB</div>
+              <h2 class="sn1-title" id="sn1-title">SN-1 磁吸模块化合成器</h2>
+              <p class="sn1-desc" id="sn1-desc">
+                以极简 Basic 基础主控为核心，接入 MIDI 键盘即可发声输出；通过精密磁吸触点，自由拼装蓝牙手机互联模块、替换为带屏蓝牙显示模块，或扩展物理旋钮控制模块——一套可随演奏场景生长的桌面合成器。
+              </p>
+              <div class="sn1-meta mono-label" id="sn1-meta">
+                <span>Basic 基础主控 + MIDI 键盘</span>
+                <span>·</span>
+                <span>磁吸可替换蓝牙 / 屏显模块</span>
+                <span>·</span>
+                <span>可扩展物理旋钮模块</span>
+              </div>
+            </div>
+            <div class="sn1-cta-row">
+              <button type="button" class="btn-outline mono-label" id="sn1-notify-btn">
+                订阅 SN-1 研发动态 →
+              </button>
+              <button type="button" class="btn-ghost mono-label" data-tab-jump="sn1" id="sn1-detail-btn">
+                查看 SN-1 专题 →
+              </button>
+            </div>
+          </div>
+
+          <div id="sn1-home-mount">
+            <div class="sn1-workbench" id="sn1-workbench">
+              <div class="sn1-product-stage">
+                <svg viewBox="-560 -1350 2530 1450" role="img" aria-label="SN-1 模块装配"></svg>
+              </div>
+              <div class="sn1-selector">
+                <h3 data-label>模块装配</h3>
+                <output class="sn1-config" data-selection aria-live="polite"></output>
+                <button type="button" class="sn1-option" data-unit="ble"><span class="slot">2A</span><strong>BLE 蓝牙模块</strong></button>
+                <button type="button" class="sn1-option" data-unit="oled"><span class="slot">2B</span><strong>带屏蓝牙模块</strong></button>
+                <button type="button" class="sn1-option" data-unit="control"><span class="slot">3</span><span><strong>物理旋钮模块</strong><small data-connection></small></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 // 商务合作与联系 -->
+      <section class="section-block section-contact" id="contact">
+        <div class="container">
+          <div class="contact-head">
+            <div class="section-tag mono-label" id="contact-tag">
+              04 // 商务合作 · OEM / ODM / APP 定制对接
+            </div>
+            <h2 class="contact-title" id="contact-title">开启您的下一代音频产品。</h2>
+            <p class="contact-sub" id="contact-sub">
+              欢迎乐器与音频硬件品牌联系获取 GemFX 评估套件、技术架构交流、全平台 App 定制及商务报价（点击卡片一键复制）。
+            </p>
+          </div>
+
+          <div class="contact-grid">
+            <button type="button" class="contact-item" data-copy="bd@sinevalley.com" data-key="email">
+              <span class="mono-label contact-label" id="c-email-label">商务邮箱 · EMAIL</span>
+              <span class="contact-value">bd@sinevalley.com</span>
+              <span class="mono-label contact-action" id="c-email-action">点击复制</span>
+            </button>
+
+            <button type="button" class="contact-item" data-copy="SineValley_BD" data-key="wechat">
+              <span class="mono-label contact-label" id="c-wechat-label">微信对接 · WECHAT</span>
+              <span class="contact-value">SineValley_BD</span>
+              <span class="mono-label contact-action" id="c-wechat-action">点击复制 · 备注品牌与合作方向</span>
+            </button>
+
+            <button type="button" class="contact-item" data-copy="+86 138-0000-0000" data-key="phone">
+              <span class="mono-label contact-label" id="c-phone-label">联系电话 · PHONE</span>
+              <span class="contact-value">+86 138-0000-0000</span>
+              <span class="mono-label contact-action" id="c-phone-action">点击复制 · 工作日 09:30–19:00</span>
+            </button>
+          </div>
+
+          <footer class="site-footer mono-label">
+            <span id="footer-left">© 2026 泛音谷 SINEVALLEY ACOUSTICS</span>
+            <span id="footer-right">OEM / ODM · GEMFX · APP STUDIO · SN-1</span>
+          </footer>
+        </div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         BUSINESS VERTICAL SUB-PAGE VIEW (To Be Done / 专题页)
+         ========================================================= -->
+    <section id="subpage-view" class="subpage-view" hidden>
+      <div class="container subpage-container">
+        <div class="subpage-top-row">
+          <button type="button" class="btn-ghost mono-label" id="subpage-back-btn">
+            ← 返回首页概览
+          </button>
+          <span class="subpage-tbd-pill mono-label" id="subpage-tbd-pill">
+            TO BE DONE // 专题子页面内容建设中
+          </span>
+        </div>
+
+        <section id="gemfx-oem" class="gfx" hidden aria-labelledby="gfx-title">
+          <header class="gfx-intro">
+            <div><p class="gfx-kicker">GemFX / OEM</p><h1 id="gfx-title"></h1></div>
+            <p data-copy="intro"></p>
+          </header>
+          <figure class="gfx-stage">
+            <figcaption><strong class="gfx-name"></strong><span class="gfx-caption"></span></figcaption>
+            <div class="gfx-content">
+              <div id="gfx-view" class="gfx-view" role="img"></div>
+              <svg class="gfx-leaders" aria-hidden="true" focusable="false" hidden>
+                <g><path pathLength="1"/><circle r="2.6"/></g>
+                <g><path pathLength="1"/><circle r="2.6"/></g>
+                <g><path pathLength="1"/><circle r="2.6"/></g>
+              </svg>
+              <section class="gfx-details" aria-labelledby="gfx-detail-title" hidden>
+                <h2 id="gfx-detail-title"></h2>
+                <dl><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div></dl>
+              </section>
+            </div>
+            <div class="gfx-picker" role="group"></div>
+          </figure>
+          <div class="gfx-foot"><small data-copy="note"></small><button id="gemfx-contact" class="btn-primary" type="button"></button></div>
+        </section>
+        <div id="sn1-detail-mount"></div>
+        <div class="subpage-card">
+          <div class="subpage-code mono-label" id="sub-code">TAB 01 // HARDWARE</div>
+          <h1 class="subpage-title" id="sub-title">GemFX 嵌入式硬件与 OEM/ODM 定制</h1>
+          <p class="subpage-subtitle" id="sub-subtitle"></p>
+
+          <div class="subpage-divider"></div>
+
+          <div class="subpage-grid">
+            <div class="subpage-col">
+              <div class="mono-label accent sub-status" id="sub-status">TO BE DONE · 资料整理中</div>
+              <p class="subpage-desc" id="sub-desc"></p>
+              <div class="subpage-actions">
+                <button type="button" class="btn-primary mono-label" id="subpage-contact-btn">
+                  直接商务对接 →
+                </button>
+                <button type="button" class="btn-outline mono-label" id="subpage-home-btn">
+                  ← 返回首页概览
+                </button>
+              </div>
+            </div>
+
+            <div class="subpage-col subpage-scope-box">
+              <div class="mono-label scope-title" id="sub-scope-title">本专题即将上线内容</div>
+              <ul class="subpage-bullets" id="sub-bullets"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dedicated Audio App Solutions Showcase (Tab = app) -->
+    <section id="app-studio-view" class="app-studio-view" hidden></section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
