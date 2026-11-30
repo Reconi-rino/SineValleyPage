@@ -185,7 +185,7 @@
   --mock-ink: #2b2118;
   --mock-dim: #74624f;
   --mock-line: rgba(43, 33, 24, 0.16);
-  --mock-accent: #c85a17;
+  --mock-accent: #c46a28;
   --mock-bezel: #3b2d20;
 }
 
@@ -867,7 +867,7 @@
 .dial-shadow:after{content:"";position:absolute;inset:1%;border-radius:50%;background:repeating-conic-gradient(from -132deg,#55594f99 0deg 1.35deg,transparent 1.35deg 22deg);mask:radial-gradient(closest-side,transparent 93%,#000 94%) intersect,conic-gradient(from -132deg,#000 0deg 264deg,transparent 264deg);pointer-events:none}
 .physical-dial,.dial-index{grid-area:1/1;width:84%;height:84%}
 .dial-index{position:relative;pointer-events:none;transform:rotate(var(--dial-angle))}
-.dial-index:before{content:"";position:absolute;top:11.5%;left:48.8%;width:2.4%;height:13.5%;border-radius:.8px;background:var(--dial-color);box-shadow:0 0 0 .4px #191c172e}
+.dial-index:before{content:"";position:absolute;top:11.5%;left:48.8%;width:2.4%;height:13.5%;border-radius:.8px;background:var(--mock-accent);box-shadow:0 0 0 .4px #191c172e}
 .mock-knob-btn .mono-label{letter-spacing:.065em;color:var(--mock-dim,#65695e);font-size:.66rem}
 .mock-knob-btn em.mono-label{font:550 .9rem/1.05 var(--font-sans);font-variant-numeric:tabular-nums;color:var(--mock-ink,#262821);letter-spacing:0}
 .mock-foot-note{font:400 .73rem/1.5 var(--font-sans);color:var(--mock-dim)}
@@ -1302,69 +1302,6 @@
   gap: 4px;
 }
 
-/* Tactile High-Contrast Silicone Step Pads */
-.seq-pad {
-  position: relative;
-  height: 30px;
-  border-radius: 4px;
-  border: 1px solid color-mix(in srgb, var(--mock-ink) 16%, transparent);
-  background: var(--mock-panel);
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--mock-ink) 10%, transparent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  user-select: none;
-  touch-action: none;
-  transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
-}
-
-.seq-pad.is-bar-start:not(:first-child) {
-  margin-left: 5px;
-}
-
-/* Subtle measure downbeat distinction on OFF pads */
-.seq-pad.is-bar-start:not(.is-on) {
-  background: color-mix(in srgb, var(--mock-ink) 7%, var(--mock-panel));
-}
-
-.seq-pad i {
-  display: block;
-  width: 10px;
-  height: 3px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--mock-ink) 16%, transparent);
-}
-
-.seq-pad:hover {
-  border-color: var(--mock-accent);
-}
-
-/* UNMISTAKABLE LUMINOUS BACKLIT ACTIVE PAD */
-.seq-pad.is-on {
-  background: var(--mock-accent);
-  border-color: color-mix(in srgb, var(--mock-accent) 82%, #000000);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.22),
-    0 2px 8px color-mix(in srgb, var(--mock-accent) 32%, transparent);
-}
-
-.seq-pad.is-on i {
-  background: rgba(255, 255, 255, 0.9);
-}
-
-/* Sweeping Playhead Highlight */
-.seq-pad.is-playing {
-  border-color: var(--mock-ink);
-  box-shadow: inset 0 0 0 1px var(--mock-ink);
-}
-
-.seq-pad.is-hit {
-  transform: scale(1.07);
-  filter: brightness(1.18);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--mock-accent) 70%, transparent);
-}
-
 /* Mobile Compact Sequencer */
 .device-phone .seq-ruler-row {
   display: none;
@@ -1545,7 +1482,7 @@
 @property --key-base{syntax:"<color>";inherits:true;initial-value:#9a9d91}
 @property --socket{syntax:"<color>";inherits:true;initial-value:#60645a}
 /* All modes share the chassis, layer stack and transport. */
-.mock-frame{--key-face:#e1e2d7;--key-base:#a7aa9b;--socket:#65695f;--morph:420ms cubic-bezier(.22,1,.36,1);
+.mock-frame{container-type:inline-size;--key-face:#e1e2d7;--key-base:#a7aa9b;--socket:#65695f;--morph:420ms cubic-bezier(.22,1,.36,1);
   transition:max-width var(--morph),border-radius var(--morph),border-width var(--morph),--mock-bg 280ms ease,--mock-panel 280ms ease,--mock-surface 280ms ease,--mock-ink 280ms ease,--mock-dim 280ms ease,--mock-line 280ms ease,--mock-accent 280ms ease,--deck 280ms ease,--rack 280ms ease,--case-rim 280ms ease,--key-face 280ms ease,--key-base 280ms ease,--socket 280ms ease}
 .mock-frame.skin-stage{--key-face:#3c4440;--key-base:#242a26;--socket:#171d19}
 .mock-frame.skin-vintage{--key-face:#d6c5a9;--key-base:#a6977e;--socket:#65594b}
@@ -1557,69 +1494,166 @@
 .device-desktop .mock-workspace aside{width:16%;padding-inline:12px;opacity:1;visibility:visible;transition-delay:0s}
 .mock-workspace aside>*{min-width:110px}
 .mock-workspace aside .vu-col span{height:100%!important;transform-origin:bottom}
-.mock-subtabs{position:relative;isolation:isolate;padding:3px;gap:0;border-radius:5px;background:color-mix(in srgb,var(--mock-ink) 7%,var(--mock-panel));box-shadow:inset 0 1px 2px #181b1520}
-.mock-subtabs .tab-indicator{position:absolute;left:0;top:3px;bottom:3px;z-index:-1;width:var(--tab-width);transform:translateX(var(--tab-x));border-radius:3px;background:var(--mock-panel);box-shadow:inset 0 -2px var(--mock-accent),0 1px 3px #161b142e;transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms}
+.mock-chrome { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; }
+.mock-conn-badge { justify-self:end; }
+@container (max-width: 510px) {
+  .mock-chrome { grid-template-columns:1fr auto; }
+  .mock-chrome .mock-subtabs { grid-column:1 / -1; grid-row:2; }
+}
+.mock-subtabs{display:inline-grid;grid-template-columns:repeat(3,1fr);position:relative;isolation:isolate;padding:3px;gap:0;border-radius:5px;background:color-mix(in srgb,var(--mock-ink) 7%,var(--mock-panel));box-shadow:inset 0 1px 2px #181b1520}
+.mock-subtabs .tab-indicator{position:absolute;left:3px;top:3px;bottom:3px;z-index:-1;width:calc((100% - 6px) / 3);transform:translateX(calc(100% * var(--tab-index,0)));border-radius:3px;background:var(--mock-panel);box-shadow:inset 0 -2px var(--mock-accent),0 1px 3px #161b142e;transition:transform 220ms cubic-bezier(.22,1,.36,1),width 220ms}
 .mock-subtabs button,.mock-subtabs button.active{border:0;background:transparent;padding:6px 9px;font-weight:500}
 .mock-main-area{display:grid;grid-template-columns:minmax(0,1fr);align-content:stretch}
-.workspace-pane{grid-area:1/1;min-width:0;opacity:1;transform:translateY(0);transition:opacity 220ms ease,transform 220ms cubic-bezier(.22,1,.36,1),visibility 0s}
+.workspace-pane{grid-area:1/1;min-width:0;contain:layout;opacity:1;transform:translateY(0);transition:opacity 220ms ease,transform 220ms cubic-bezier(.22,1,.36,1),visibility 0s}
 .workspace-pane[inert]{pointer-events:none;visibility:hidden;opacity:0;transform:translateY(6px);transition:opacity 120ms,transform 180ms,visibility 0s 120ms}
 .workspace-pane>div{height:100%;box-sizing:border-box}
-.mock-chain-rail,.mock-rhythm .seq-matrix-wrap,.mock-tuner .tuner-display{
-  border-radius:8px;box-shadow:inset 0 2px 4px #0b100b50,inset 1px 0 1px #090d0924,0 1px 0 #ffffffe0;border:1px solid color-mix(in srgb,var(--socket) 65%,transparent)}
-.mock-rhythm{padding:clamp(10px,1.5vw,18px);gap:12px}
-.mock-rhythm .seq-transport{border-bottom:0;padding:0 0 2px}
-.mock-rhythm .seq-matrix-wrap{background:linear-gradient(155deg,color-mix(in srgb,var(--deck) 81%,var(--socket)),var(--deck));padding:9px clamp(6px,1vw,13px) 14px}
-.mock-tuner .tuner-display{background:linear-gradient(147deg,#353c36,#202820 70%);padding:18px 10px}
-.mock-rhythm .seq-row,.mock-rhythm .seq-ruler-row{grid-template-columns:70px minmax(0,1fr);gap:6px}
-.mock-rhythm .seq-steps,.mock-rhythm .seq-ruler-nums{gap:3px}
-.mock-rhythm .seq-grid{gap:6px}
-.mock-rhythm .seq-pad,.mock-rhythm .seq-pad:is(:hover,.is-playing,.is-on,.is-hit,.is-bar-start){
-  min-width:0;height:clamp(26px,2.65vw,38px);padding:0;border:0;border-radius:5px;overflow:visible;
-  background:color-mix(in srgb,var(--socket) 73%,var(--key-base));box-shadow:inset 0 1px 1.5px #1119109c,0 1px 0 #ffffff5c;filter:none;transform:none}
-.mock-rhythm .seq-pad:after{content:none}
-.seq-pad :is(i,b,em){position:absolute;display:block;inset:0 1px 2px;width:auto;height:auto;border:0;border-radius:0;pointer-events:none;
-  background:var(--cap) center/100% 100% no-repeat;opacity:0;
-  transition:opacity 280ms ease,transform 130ms cubic-bezier(.2,1.35,.45,1),filter 95ms linear}
-.mock-rhythm .seq-pad i,.mock-rhythm .seq-pad.is-on i{background:var(--cap) center/100% 100% no-repeat;width:auto;height:auto;border-radius:0}
-.seq-pad i{--cap:url('/app-media/keycap-lab-off.webp')}.seq-pad.is-on i{--cap:url('/app-media/keycap-lab-on.webp')}
-.seq-pad b{--cap:url('/app-media/keycap-stage-off.webp')}.seq-pad.is-on b{--cap:url('/app-media/keycap-stage-on.webp')}
-.seq-pad em{--cap:url('/app-media/keycap-vintage-off.webp')}.seq-pad.is-on em{--cap:url('/app-media/keycap-vintage-on.webp')}
-.skin-lab .seq-pad i,.skin-stage .seq-pad b,.skin-vintage .seq-pad em{opacity:1}
-.seq-pad.is-bar-start:not(.is-on)>*{filter:brightness(.87)}
-.seq-pad.is-hit>*,.seq-pad:active>*{transform:translateY(1.5px);filter:brightness(1.22) saturate(1.12)}
-.mock-rhythm .seq-pad.is-hit{box-shadow:inset 0 1px 2px #1718107a,0 0 5px color-mix(in srgb,var(--mock-accent) 42%,transparent)}
-.mock-rhythm .seq-pad:focus-visible{outline:2px solid var(--mock-ink);outline-offset:1px}
-.mock-rhythm .seq-step-num.is-bar-start:not(:first-child),.mock-rhythm .seq-pad.is-bar-start:not(:first-child){margin-left:2px}
-.mock-frame :is(.seq-play-btn,.seq-util-btn,.seq-mini-btn,.seq-mute-btn,.seq-grooves button,.chain-pill){
-  background:linear-gradient(163deg,color-mix(in srgb,var(--key-face) 92%,white),var(--key-face) 67%,color-mix(in srgb,var(--key-face) 91%,var(--key-base)));
-  color:var(--mock-ink);border:1px solid color-mix(in srgb,var(--socket) 50%,var(--key-face));border-radius:4px;
-  box-shadow:inset 0 1px 0 #ffffff66,0 1.5px 0 var(--key-base),0 2.5px 2px #161c133b;
-  transition:transform 150ms cubic-bezier(.2,1.35,.4,1),box-shadow 120ms,color 280ms}
-.mock-frame :is(.seq-play-btn,.seq-util-btn,.seq-mini-btn,.seq-mute-btn,.seq-grooves button,.chain-pill):active:not(:disabled){
-  transform:translateY(1.5px);box-shadow:inset 0 1px 2px #12191243,0 1px 0 #ffffff48}
-.mock-frame :is(.seq-play-btn.is-running,.chain-pill.active,.seq-grooves .active,.chain-bypass-all.is-bypassed,.seq-mute-btn.is-muted){
-  box-shadow:inset 0 -2px var(--mock-accent),inset 0 1px #ffffff4a,0 1.5px 0 var(--key-base);color:var(--mock-ink)}
-.seq-grooves,.chain-slot-modes{gap:3px;padding:3px;border:0;border-radius:5px;background:color-mix(in srgb,var(--deck) 82%,var(--socket));overflow:visible}
-.seq-play-btn.is-running span:before{content:"";display:inline-block;width:5px;height:5px;margin-right:5px;border-radius:50%;background:var(--mock-accent)}
+.mock-chain-rail,
+.mock-rhythm .seq-matrix-wrap,
+.mock-tuner .tuner-display {
+  border: 0;
+  border-radius: 7px;
+  box-shadow: inset 0 2px 3px #11150f66, inset 1px 0 1px #10131030,
+    inset 0 -1px 0 #ffffff26, 0 1px 0 #ffffffa6;
+}
+.mock-rhythm { padding: clamp(10px, 1.5vw, 18px); gap: 16px; }
+.mock-rhythm .seq-transport { border: 0; padding: 0 0 3px; }
+.mock-rhythm .seq-matrix-wrap {
+  background: linear-gradient(135deg, color-mix(in srgb,var(--deck) 89%,white), var(--deck) 52%, color-mix(in srgb,var(--deck) 89%,var(--socket)));
+  padding: 12px clamp(6px,1.2vw,16px) 17px;
+}
+.mock-tuner .tuner-display {
+  background: linear-gradient(156deg,#414b41 -8%,#29322c 32%,#18201b 68%,#232c25);
+  padding: 18px 10px;
+  box-shadow: inset 0 3px 7px #060b08ab, inset 0 0 0 2px #111910b0, 0 1px 0 #ffffff73;
+}
+.mock-rhythm .seq-row,.mock-rhythm .seq-ruler-row { grid-template-columns: 80px minmax(0,1fr); gap: 6px; }
+.mock-rhythm .seq-steps,.mock-rhythm .seq-ruler-nums { gap: 4px; }
+.mock-rhythm .seq-grid { gap: 7px; }
+.mock-rhythm .seq-pad {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  min-width: 0;
+  height: clamp(27px,2.9vw,40px);
+  padding: 0;
+  border: 0;
+  border-radius: 14% / 16%;
+  background: color-mix(in srgb,var(--socket) 70%,#292d26);
+  box-shadow: inset 0 1px 2px #11140f99, 0 1px 0 #ffffff82;
+  transition: none;
+}
+.mock-rhythm .seq-pad :is(i,b,em) {
+  position: absolute;
+  inset: 1px 1px 2px;
+  pointer-events: none;
+  background: var(--cap) center / 100% 100% no-repeat;
+  opacity: 0;
+  transition: opacity 280ms ease, transform 145ms cubic-bezier(.18,1.35,.36,1);
+}
+.seq-pad i { --cap: url('/app-media/keycap-lab-off.webp'); }
+.seq-pad.is-on i { --cap: url('/app-media/keycap-lab-on.webp'); }
+.seq-pad b { --cap: url('/app-media/keycap-stage-off.webp'); }
+.seq-pad.is-on b { --cap: url('/app-media/keycap-stage-on.webp'); }
+.seq-pad em { --cap: url('/app-media/keycap-vintage-off.webp'); }
+.seq-pad.is-on em { --cap: url('/app-media/keycap-vintage-on.webp'); }
+.mock-rhythm .seq-pad.is-on { background: color-mix(in srgb,var(--socket) 80%,var(--mock-accent)); }
+.skin-lab .mock-rhythm .seq-pad i,.skin-stage .mock-rhythm .seq-pad b,.skin-vintage .mock-rhythm .seq-pad em { opacity: 1; }
+.seq-pad.is-bar-start:not(.is-on)::after,.seq-pad.is-on::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 2px 2px 3px;
+  border-radius: inherit;
+  background: #161914;
+  opacity: .11;
+}
+.seq-pad.is-on::after {
+  background: radial-gradient(ellipse at 50% 44%,#fff9,transparent 75%);
+  opacity: 0;
+  transition: opacity 105ms ease-out;
+}
+.seq-pad.is-on.is-hit::after { opacity: .8; transition-duration: 35ms; }
+.mock-rhythm .seq-pad.is-playing:not(.is-on) { box-shadow: inset 0 1px 2px #151b144d, 0 1px var(--mock-accent); }
+.skin-lab .seq-pad:is(.is-hit,:active)>i,
+.skin-stage .seq-pad:is(.is-hit,:active)>b,
+.skin-vintage .seq-pad:is(.is-hit,:active)>em {
+  transform: translateY(1.5px) scale(.98);
+  transition-duration: 280ms,38ms;
+}
+.mock-rhythm .seq-pad.is-hit { box-shadow: inset 0 1px 2px #11160fa8, 0 0 6px color-mix(in srgb,var(--mock-accent) 55%,transparent); }
+.mock-rhythm .seq-pad:focus-visible { outline: 2px solid var(--mock-ink); outline-offset: 1px; }
+.mock-rhythm .seq-step-num.is-bar-start:not(:first-child),.mock-rhythm .seq-pad.is-bar-start:not(:first-child) { margin-left: 3px; }
+
+/* Upper-left softbox, frosted face, lower skirt and a narrow dark socket. */
+.mock-frame :is(.seq-play-btn,.seq-util-btn,.seq-mini-btn,.seq-mute-btn,.seq-grooves button,.chain-pill,.tuner-str-btn,.tuner-calib-btn) {
+  border: 0;
+  border-radius: 4px;
+  color: var(--mock-ink);
+  background: radial-gradient(ellipse at 50% 86%, color-mix(in srgb,var(--key-face) 93%,white),transparent 75%),
+    linear-gradient(155deg,color-mix(in srgb,var(--key-face) 92%,white),var(--key-face) 55%,color-mix(in srgb,var(--key-face) 84%,var(--key-base)));
+  box-shadow: inset 0 1px 0 #ffffff70, inset -1px -1px 1px #1b201519, 0 1.5px 0 var(--key-base),
+    0 0 0 1px color-mix(in srgb,var(--socket) 86%,var(--key-face)), 0 2.5px 2.5px #171d1642;
+  transition: transform 145ms cubic-bezier(.2,1.32,.4,1),box-shadow 110ms ease-out;
+}
+.mock-frame :is(.seq-play-btn.is-running,.chain-pill.active,.seq-grooves .active,.chain-bypass-all.is-bypassed,.seq-mute-btn.is-muted,.tuner-str-btn.active) {
+  box-shadow: inset 0 1px 0 #ffffff6e,inset 0 -2px var(--mock-accent),0 1.5px var(--key-base),0 0 0 1px var(--socket),0 2px 3px #161a1640;
+}
+.mock-frame :is(.seq-play-btn,.seq-util-btn,.seq-mini-btn,.seq-mute-btn,.seq-grooves button,.chain-pill,.tuner-str-btn,.tuner-calib-btn):active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: inset 0 1px 2px #10171045,0 0 0 1px var(--socket),0 1px 0 #ffffff55;
+}
+.mock-frame :is(.seq-play-btn,.seq-util-btn,.seq-grooves button,.chain-pill) { min-height: 30px; }
+.seq-play-btn span:before { content:""; display:inline-block; width:5px; height:5px; margin-right:6px; border-radius:50%; background:var(--socket); }
+.seq-play-btn.is-running span:before { background:var(--mock-accent); box-shadow:0 0 4px var(--mock-accent); }
+.seq-grooves,.chain-slot-modes { gap:4px; padding:3px; border:0; border-radius:5px; background:color-mix(in srgb,var(--deck) 82%,var(--socket)); overflow:visible; }
+.mock-slot[hidden] { display:none; }
+.mock-frame .mock-params-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(44px,.78fr); }
+.pedal-switch { align-self:stretch; min-width:0; display:grid; place-content:center; justify-items:center; gap:5px;
+  border-left:1px solid var(--mock-line); color:var(--mock-dim); font-size:8px; letter-spacing:.08em; }
+.pedal-hardware { display:block; position:relative; width:clamp(34px,3.6vw,54px); aspect-ratio:1;
+  background:url('/app-media/footswitch-base-off.webp') center/contain no-repeat; filter:drop-shadow(1px 2px 1px #161c1640); }
+.pedal-hardware:before { content:""; position:absolute; inset:3% 2% 3% 4%; border:1.5px solid var(--mock-accent);
+  border-radius:50%; opacity:1; transition:opacity 150ms; }
+.pedal-switch[data-engaged=false] .pedal-hardware:before { opacity:0; }
+.pedal-hardware i { position:absolute; inset:0; background:url('/app-media/footswitch-button.webp') center/contain no-repeat;
+  transition:transform 180ms cubic-bezier(.2,1.4,.4,1); }
+.pedal-switch:active .pedal-hardware i { transform:translateY(1.5px) scale(.965); transition-duration:50ms; }
+.mock-tuner .tuner-meter-wrap { overflow:clip; }
+.tuner-meter-wrap .tuner-needle { left:0; width:100%; background:none; box-shadow:none; pointer-events:none; transform:translateX(0); }
+.tuner-needle:after { content:""; position:absolute; left:calc(50% - 1.5px); width:3px; height:100%; border-radius:2px; background:var(--mock-accent); box-shadow:0 0 9px var(--mock-accent); }
+.tuner-needle.is-locked:after { background:#34d399; box-shadow:0 0 9px #34d399; }
+.dial-index { transition:transform 175ms cubic-bezier(.19,1.25,.34,1); }
+.mock-knob-btn:active .dial-index { transition-duration:32ms; }
 .dial-shadow .physical-dial{opacity:0;transition:opacity 280ms ease}
 [data-material=lab] .physical-dial[data-material-layer=lab],[data-material=stage] .physical-dial[data-material-layer=stage],[data-material=vintage] .physical-dial[data-material-layer=vintage]{opacity:1}
 .dial-shadow{transition:transform 160ms cubic-bezier(.22,1.4,.36,1)}
 .mock-knob-btn:active .dial-shadow{transform:translateY(1px) scale(.982)}
 
 @media(max-width:700px){
- .device-desktop .mock-workspace{flex-wrap:wrap}
- .device-desktop .mock-main-area{order:-1;flex:0 0 100%}
- .device-desktop .mock-workspace aside{width:50%;padding:8px}
- .device-desktop .mock-vu-bars{height:44px}
+ .mock-workspace { flex-wrap:wrap; }
+ .mock-workspace .mock-main-area { order:-1; flex:0 0 100%; }
+ .mock-workspace :is(.mock-sidebar-left,.mock-sidebar-right) { width:50%; max-height:0; padding:0 8px; transition:max-height var(--morph),padding var(--morph),opacity 220ms,visibility 0s 420ms; }
+ .device-desktop .mock-workspace aside { width:50%; max-height:200px; padding:8px; transition-delay:0s; }
+ .device-desktop .mock-vu-bars { height:44px; }
+ .mock-chain-rail:is(.cols-4,.cols-6,.cols-9) { grid-template-columns:repeat(3,minmax(0,1fr)); }
  .mock-rhythm .seq-ruler-row{display:none}
  .mock-rhythm .seq-row{grid-template-columns:49px minmax(0,1fr)}
- .seq-track-ctrl{flex-wrap:wrap;gap:3px}.seq-track-ctrl .seq-label{font-size:8px}
+ .seq-track-ctrl{display:grid;grid-template-columns:20px 1fr;gap:4px}.seq-track-ctrl .seq-label{font-size:8px;grid-column:1 / -1;grid-row:2}.seq-track-led{grid-column:2;grid-row:1}
  .mock-rhythm .seq-steps{grid-template-columns:repeat(8,minmax(0,1fr))}
  .mock-rhythm .seq-pad{height:26px}
 }
-.device-phone .seq-row{grid-template-columns:53px minmax(0,1fr)}
+.mock-rhythm .seq-track-led { flex-shrink:0; }
+.device-phone .mock-rhythm .seq-row{grid-template-columns:46px minmax(0,1fr)}
+.device-phone .seq-track-ctrl{display:grid;grid-template-columns:20px 1fr;gap:4px}
+.device-phone .seq-track-ctrl .seq-label{grid-row:2;grid-column:1 / -1}
+.device-phone .seq-track-led{grid-row:1;grid-column:2}
 @media(prefers-reduced-motion:reduce){
  .app-studio-view *,.app-studio-view *:before,.app-studio-view *:after{animation-duration:.01ms!important;transition-duration:0s!important;transition-delay:0s!important}
- .workspace-pane[inert],.seq-pad.is-hit>*,.mock-knob-btn:active .dial-shadow{transform:none}
+ .workspace-pane[inert],.mock-rhythm .seq-pad:is(.is-hit,:active)>*,.mock-knob-btn:active .dial-shadow,
+ .pedal-switch:active .pedal-hardware i,.mock-frame button:active:not(:disabled){transform:none!important}
 }
 
+
+.app-kit-grid { --mock-accent:#ff5500; transition:--mock-accent 280ms ease; }
+[data-material=stage] .app-kit-grid { --mock-accent:#00d2a0; }
+[data-material=vintage] .app-kit-grid { --mock-accent:#c46a28; }

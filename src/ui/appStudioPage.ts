@@ -391,7 +391,6 @@ export class AudioAppStudioView {
   private lastTickMs = 0;
   private stepAccumMs = 0;
 
-  private tabObserver?: ResizeObserver;
   private columns: HTMLElement[][] = [];
   private ruler: HTMLElement[] = [];
   private leds: HTMLElement[] = [];
@@ -406,7 +405,14 @@ export class AudioAppStudioView {
     this.onBackHome = onBackHome;
     this.onJumpContact = onJumpContact;
     document.addEventListener('visibilitychange',()=>this.scheduleLoop());
-    this.reduced.addEventListener('change',()=>this.scheduleLoop());
+    this.reduced.addEventListener('change', () => {
+      if (this.reduced.matches) {
+        this.container.querySelectorAll('.mock-slot').forEach(cell => {
+          cell.getAnimations().forEach(animation => animation.cancel());
+        });
+      }
+      this.scheduleLoop();
+    });
   }
 
   public setLanguage(lang: Lang): void {
@@ -419,7 +425,6 @@ export class AudioAppStudioView {
   public show(): void {
     this.container.hidden = false;
     if (this.renderedLanguage !== this.lang) this.render();
-    this.positionPill();
     this.scheduleLoop();
   }
 
@@ -438,6 +443,8 @@ export class AudioAppStudioView {
   private startLoop(): void {
     if (this.rafId !== null) return;
     this.lastTickMs = performance.now();
+    const needle = this.container.querySelector<HTMLElement>('#tuner-needle');
+    const cents = this.container.querySelector<HTMLElement>('#tuner-cents-val');
     const vuL = this.container.querySelector<HTMLElement>('[data-vu="L"]');
     const vuR = this.container.querySelector<HTMLElement>('[data-vu="R"]');
     const tick = (now: number) => {
@@ -467,7 +474,7 @@ export class AudioAppStudioView {
         const force = (this.tunerTargetCents + microBreath - this.tunerCents) * springK * dtMs;
         this.tunerDriftVelocity = (this.tunerDriftVelocity + force) * damping;
         this.tunerCents += this.tunerDriftVelocity;
-        this.syncTunerDOM();
+        this.syncTunerDOM(needle, cents);
       }
 
       // 3. Subtle Live Desktop VU Meters
@@ -522,35 +529,33 @@ export class AudioAppStudioView {
     }
   }
 
-  private syncTunerDOM(): void {
-    const needle = this.container.querySelector<HTMLElement>('#tuner-needle');
-    const centsEl = this.container.querySelector<HTMLElement>('#tuner-cents-val');
+  private syncTunerDOM(
+    needle = this.container.querySelector<HTMLElement>('#tuner-needle'),
+    centsEl = this.container.querySelector<HTMLElement>('#tuner-cents-val'),
+  ): void {
     const inTune = Math.abs(this.tunerCents) < 1.8;
     if (needle) {
       const pct = 50 + Math.max(-44, Math.min(44, this.tunerCents * 1.45));
-      needle.style.left = `${pct.toFixed(1)}%`;
+      needle.style.transform = `translateX(${(pct - 50).toFixed(2)}%)`;
       needle.classList.toggle('is-locked', inTune);
     }
     if (centsEl) {
       const s = GUITAR_STRINGS[this.tunerStringIdx];
       const scaledHz = s.hz * (this.tunerRefHz / 440);
       const sign = this.tunerCents > 0.15 ? '+' : '';
-      centsEl.textContent = `${scaledHz.toFixed(1)} Hz · ${sign}${this.tunerCents.toFixed(1)} CENT · ${
+      const reading = `${scaledHz.toFixed(1)} Hz · ${sign}${this.tunerCents.toFixed(1)} CENT · ${
         inTune ? 'IN TUNE' : this.tunerCents < 0 ? 'FLAT ♭' : 'SHARP ♯'
       }`;
+      if (centsEl.textContent !== reading) centsEl.textContent = reading;
       centsEl.classList.toggle('is-locked', inTune);
     }
-  }
-
-  private getAccentColor(): string {
-    return this.skin === 'stage' ? '#00d2a0' : this.skin === 'vintage' ? '#c46a28' : '#ff5500';
   }
 
   private knob(index: number): string {
     const p = this.slots[this.selectedSlotIdx].params[index];
     return `<button type="button" role="slider" aria-label="${p.label}" aria-valuemin="0" aria-valuemax="100"
       aria-valuenow="${p.val}" aria-valuetext="${p.val}%" data-param-idx="${index}" class="mock-knob-btn">
-      <span class="dial-shadow" style="--dial-angle:${-130 + p.val * 2.6}deg;--dial-color:${this.getAccentColor()}">${(['lab','stage','vintage'] as const).map(skin=>`<img class="physical-dial" data-material-layer="${skin}" draggable="false" alt="" width="72" height="72" src="./app-media/knob-${skin}-body-160.webp" srcset="./app-media/knob-${skin}-body-160.webp 160w, ./app-media/knob-${skin}-body.png 512w" sizes="72px">`).join('')}<i class="dial-index" aria-hidden="true"></i></span>
+      <span class="dial-shadow" style="--dial-angle:${-130 + p.val * 2.6}deg">${(['lab','stage','vintage'] as const).map(skin=>`<img class="physical-dial" data-material-layer="${skin}" draggable="false" alt="" width="72" height="72" src="./app-media/knob-${skin}-body-160.webp" srcset="./app-media/knob-${skin}-body-160.webp 160w, ./app-media/knob-${skin}-body.png 512w" sizes="72px">`).join('')}<i class="dial-index" aria-hidden="true"></i></span>
       <span class="mono-label">${p.label}</span><em class="mono-label">${p.val}%</em></button>`;
   }
 
@@ -722,7 +727,7 @@ export class AudioAppStudioView {
                   .map((_, i) => `<i class="${i === 10 ? 'center' : i % 5 === 0 ? 'major' : ''}"></i>`)
                   .join('')}
               </div>
-              <div class="tuner-needle is-locked" id="tuner-needle" style="left: 50%"></div>
+              <div class="tuner-needle is-locked" id="tuner-needle"></div>
             </div>
           </div>
 
@@ -743,11 +748,10 @@ export class AudioAppStudioView {
     // =========================================================
     // TAB 1: VISUAL SIGNAL CHAIN (REORDERABLE + 4/6/9 SLOTS + DRAG EQ)
     // =========================================================
-    const visibleSlots = this.slots.slice(0, this.slotCount);
     if (this.selectedSlotIdx >= this.slotCount) {
       this.selectedSlotIdx = this.slotCount - 1;
     }
-    const slot = visibleSlots[this.selectedSlotIdx];
+    const slot = this.slots[this.selectedSlotIdx];
     const slotName = this.lang === 'zh' ? slot.nameZh : slot.nameEn;
 
     const v0 = slot.params[0].val;
@@ -787,7 +791,7 @@ export class AudioAppStudioView {
 
         <!-- Signal Chain Rack (supports drag-and-drop reordering!) -->
         <div class="mock-chain-rail cols-${this.slotCount} ${this.globalBypass ? 'is-global-bypass' : ''}">
-          ${visibleSlots
+          ${this.slots
             .map(
               (s, idx) => `
             <div
@@ -795,9 +799,9 @@ export class AudioAppStudioView {
                 s.active && !this.globalBypass ? '' : 'is-bypassed'
               }"
               draggable="true"
-              data-drag-idx="${idx}"
+              data-slot-id="${s.id}" data-drag-idx="${idx}" ${idx >= this.slotCount ? 'hidden' : ''}
             >
-              <button type="button" class="mock-slot-select" data-slot-select="${idx}">
+              <button type="button" class="mock-slot-select" aria-pressed="${idx === this.selectedSlotIdx}" data-slot-select="${idx}">
                 <span class="mono-label slot-code">${s.code}</span>
                 <em>${this.lang === 'zh' ? s.nameZh : s.nameEn}</em>
               </button>
@@ -853,6 +857,11 @@ export class AudioAppStudioView {
 
           <div class="mock-params-row">
             ${slot.params.map((_, i) => this.knob(i)).join('')}
+            <button type="button" class="pedal-switch" data-slot-bypass="${this.selectedSlotIdx}"
+              aria-label="${slot.code} ${this.lang === 'zh' ? '旁通' : 'bypass'}" aria-pressed="${!slot.active}">
+              <span class="pedal-hardware" aria-hidden="true"><i></i></span>
+              <span class="mono-label">BYPASS</span>
+            </button>
           </div>
         </div>
         <div class="mock-foot-note mono-label">${c.slotNote}</div>
@@ -861,8 +870,16 @@ export class AudioAppStudioView {
   }
 
   private render(): void {
-    this.tabObserver?.disconnect();
     this.stopLoop();
+    if (this.renderedLanguage === undefined) {
+      for (const skin of ['lab', 'stage', 'vintage']) {
+        for (const state of ['off', 'on']) {
+          const cap = new Image();
+          cap.src = `./app-media/keycap-${skin}-${state}.webp`;
+          void cap.decode().catch(() => {});
+        }
+      }
+    }
     this.renderedLanguage = this.lang;
     const c = APP_COPY[this.lang];
     const presets = ['01 · CLEAN_STUDIO', '02 · CRUNCH_BRIT', '03 · LEAD_AMBIENT', '04 · SYNTH_PAD'];
@@ -1026,10 +1043,9 @@ export class AudioAppStudioView {
     this.paintedStep=-1;
     this.bindEvents();
     this.bindChain();
+    this.refreshChain();
     this.updateDevice();
     this.selectTab(this.screenTab);
-    this.tabObserver = new ResizeObserver(()=>this.positionPill());
-    this.tabObserver.observe(this.container.querySelector('.mock-subtabs')!);
     this.scheduleLoop();
   }
 
@@ -1045,16 +1061,11 @@ export class AudioAppStudioView {
     this.scheduleLoop();
   }
 
-  private positionPill(){
-    const tabs=this.container.querySelector<HTMLElement>('.mock-subtabs');
-    const button=tabs?.querySelector<HTMLElement>('.active');
-    if(!tabs || !button)return;
-    tabs.style.setProperty('--tab-x',button.offsetLeft+'px');
-    tabs.style.setProperty('--tab-width',button.offsetWidth+'px');
-  }
-
   private selectTab(tab:AppScreenTab){
-    this.screenTab=tab;
+    this.screenTab = tab;
+    this.container.querySelector<HTMLElement>('.mock-subtabs')!.style.setProperty(
+      '--tab-index', String(['chain', 'rhythm', 'tuner'].indexOf(tab)),
+    );
     this.container.querySelectorAll<HTMLElement>('[data-pane]').forEach(pane=>{
       pane.inert=pane.dataset.pane!==tab;
       pane.setAttribute('aria-hidden',String(pane.inert));
@@ -1063,21 +1074,60 @@ export class AudioAppStudioView {
       const active=button.dataset.mtab===tab;
       button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
     });
-    this.positionPill();
     if(tab==='rhythm')this.syncPlayheadDOM();
     this.scheduleLoop();
   }
 
-  private refreshChain(){
-    const focused=this.container.contains(document.activeElement)?document.activeElement as HTMLElement:null;
-    const focusScope=focused?.closest('.app-kit-grid') ? '.app-kit-grid' : '[data-pane="chain"]';
-    const key=focused?.id || '';
-    const attr=focused?.getAttributeNames().find(n=>n.startsWith('data-'));
-    const selector=key?'#'+CSS.escape(key):attr?`[${attr}="${CSS.escape(focused!.getAttribute(attr)!)}"]`:null;
-    this.container.querySelector('[data-pane="chain"]')!.innerHTML=this.renderMockupBody('chain');
-    this.container.querySelector('.app-kit-grid')!.innerHTML=this.catalog();
-    this.bindChain();
-    if(selector && focused && !focused.isConnected)this.container.querySelector(focusScope)?.querySelector<HTMLElement>(selector)?.focus({preventScroll:true});
+  private refreshChain(): void {
+    const active = this.slots[this.selectedSlotIdx];
+    const zh = this.lang === 'zh';
+    const rail = this.container.querySelector<HTMLElement>('.mock-chain-rail')!;
+    rail.className = `mock-chain-rail cols-${this.slotCount}${this.globalBypass ? ' is-global-bypass' : ''}`;
+    this.slots.forEach((slot, index) => {
+      const cell = rail.querySelector<HTMLElement>(`[data-slot-id="${slot.id}"]`)!;
+      if (rail.children[index] !== cell) rail.insertBefore(cell, rail.children[index]);
+      cell.hidden = index >= this.slotCount;
+      cell.dataset.dragIdx = String(index);
+      cell.classList.toggle('is-selected', slot === active);
+      cell.classList.toggle('is-bypassed', this.globalBypass || !slot.active);
+      const select = cell.querySelector<HTMLButtonElement>('[data-slot-select]')!;
+      select.dataset.slotSelect = String(index);
+      select.setAttribute('aria-pressed', String(slot === active));
+      const route = cell.querySelector<HTMLButtonElement>('.slot-route')!;
+      route.dataset.slotBypass = String(index);
+      route.setAttribute('aria-pressed', String(!slot.active));
+      route.classList.toggle('on', slot.active);
+      route.lastElementChild!.textContent = slot.active ? 'FX' : 'DIR';
+    });
+    this.container.querySelectorAll<HTMLElement>('[data-slot-count]').forEach(button => {
+      const selected = Number(button.dataset.slotCount) === this.slotCount;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    this.container.querySelector<HTMLButtonElement>('#chain-move-left')!.disabled = this.selectedSlotIdx === 0;
+    this.container.querySelector<HTMLButtonElement>('#chain-move-right')!.disabled = this.selectedSlotIdx === this.slotCount - 1;
+    const bypass = this.container.querySelector<HTMLButtonElement>('#chain-global-bypass')!;
+    bypass.classList.toggle('is-bypassed', this.globalBypass);
+    bypass.setAttribute('aria-pressed', String(this.globalBypass));
+    const engaged = active.active && !this.globalBypass;
+    this.container.querySelector('.mock-ed-code')!.textContent =
+      `SLOT 0${this.selectedSlotIdx + 1} · ${active.code} // ${engaged ? 'ACTIVE' : 'BYPASS'}`;
+    this.container.querySelector('.mock-editor-head h4')!.textContent = zh ? active.nameZh : active.nameEn;
+    const routing = this.container.querySelector<HTMLElement>('.kit-routing')!;
+    routing.dataset.path = engaged ? 'effect' : 'direct';
+    routing.title = this.globalBypass ? (zh ? '全局旁通' : 'Global bypass') :
+      engaged ? (zh ? '效果接入' : 'Effect engaged') : (zh ? '直接输出' : 'Direct out');
+    routing.querySelector('.route-heading b')!.textContent = active.code;
+    routing.querySelector('.route-heading span')!.textContent = routing.title;
+    const pedal = this.container.querySelector<HTMLElement>('.pedal-switch')!;
+    pedal.dataset.engaged = String(engaged);
+    for (const button of [routing, pedal]) {
+      button.dataset.slotBypass = String(this.selectedSlotIdx);
+      button.setAttribute('aria-pressed', String(!active.active));
+      button.setAttribute('aria-label', active.code + (zh ? ' 旁通' : ' bypass'));
+    }
+    this.container.querySelector<HTMLSelectElement>('[data-kit-preset]')!.value = String(this.activePreset);
+    active.params.forEach((param, index) => this.paintParameter(index, param.val));
   }
 
   private bindEvents(): void {
@@ -1108,7 +1158,6 @@ export class AudioAppStudioView {
         frame.classList.remove('skin-lab', 'skin-stage', 'skin-vintage');
         frame.classList.add('skin-' + this.skin);
         this.container.querySelector<HTMLElement>('.app-page-container')!.dataset.material=this.skin;
-        this.container.querySelectorAll<HTMLElement>('.dial-shadow').forEach(dial=>dial.style.setProperty('--dial-color',this.getAccentColor()));
         this.container.querySelectorAll<HTMLElement>('[data-skin]').forEach((el) => {
           const active = el.dataset.skin === this.skin;
           el.classList.toggle('active', active);
@@ -1263,6 +1312,33 @@ export class AudioAppStudioView {
     });
   }
 
+  private paintParameter(index: number, raw: number): void {
+    const slot = this.slots[this.selectedSlotIdx];
+    const value = Math.max(0, Math.min(100, Math.round(raw)));
+    slot.params[index].val = value;
+    this.container.querySelectorAll<HTMLElement>(`[data-param-idx="${index}"]`).forEach((control) => {
+      control.setAttribute('aria-label', slot.params[index].label);
+      control.querySelector('span.mono-label')!.textContent = slot.params[index].label;
+      control.setAttribute('aria-valuenow', String(value));
+      control.setAttribute('aria-valuetext', value + '%');
+      control.querySelector<HTMLElement>('.dial-shadow')!.style.setProperty('--dial-angle', `${-130 + value * 2.6}deg`);
+      control.querySelector('em')!.textContent = value + '%';
+    });
+    const fader = this.container.querySelector<HTMLInputElement>('[data-kit-fader]');
+    if (index === 2 && fader) {
+      fader.value = String(value);
+      fader.setAttribute('aria-label', slot.params[index].label);
+    }
+    const graph = this.container.querySelector('.mock-eq-svg');
+    if (graph) {
+      const [a, b, c] = slot.params.map((p, i) => 54 - p.val * [0.36, 0.38, 0.34][i]);
+      const strokeD = `M0 50 C18 50 26 ${a} 45 ${a} S72 ${b} 90 ${b} S128 ${c} 145 ${c} H180`;
+      graph.querySelector('.eq-stroke-path')?.setAttribute('d', strokeD);
+      graph.querySelector('.eq-area-fill')?.setAttribute('d', `M0 64 L0 50 C18 50 26 ${a} 45 ${a} S72 ${b} 90 ${b} S128 ${c} 145 ${c} H180 L180 64 Z`);
+      graph.querySelectorAll<SVGCircleElement>('.eq-node').forEach((dot, i) => dot.setAttribute('cy', `${[a, b, c][i] / 64 * 100}%`));
+    }
+  }
+
   private bindChain(){
     // Signal Chain Controls (Slot Count, Move Left/Right, Drag-and-Drop Reorder, Global Bypass)
     this.container.querySelectorAll<HTMLButtonElement>('[data-slot-count]').forEach((btn) => {
@@ -1280,17 +1356,25 @@ export class AudioAppStudioView {
 
     const reorderSlots = (from: number, to: number) => {
       if (from === to || to < 0 || to >= this.slotCount) return;
-      const before = new Map<string, DOMRect>();
-      this.container.querySelectorAll<HTMLElement>('[data-drag-idx]').forEach(el=>before.set(this.slots[Number(el.dataset.dragIdx)].id,el.getBoundingClientRect()));
+      const cells = [...this.container.querySelectorAll<HTMLElement>('.mock-slot:not([hidden])')];
+      const before = new Map<HTMLElement, DOMRect>();
+      if (!this.reduced.matches) {
+        for (const cell of cells) before.set(cell, cell.getBoundingClientRect());
+        for (const cell of cells) cell.getAnimations().forEach(animation => animation.cancel());
+      }
       const [moved] = this.slots.splice(from, 1);
       this.slots.splice(to, 0, moved);
       this.selectedSlotIdx = to;
       this.refreshChain();
-      if(!this.reduced.matches)this.container.querySelectorAll<HTMLElement>('[data-drag-idx]').forEach(el=>{
-        const old=before.get(this.slots[Number(el.dataset.dragIdx)].id)!;
-        const rect=el.getBoundingClientRect(),dx=old.left-rect.left,dy=old.top-rect.top;
-        if(dx || dy)el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,1.15,.36,1)'});
-      });
+      for (const [cell, old] of before) {
+        const rect = cell.getBoundingClientRect();
+        const dx = old.left - rect.left;
+        const dy = old.top - rect.top;
+        if (dx || dy) cell.animate(
+          [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }],
+          { duration: 260, easing: 'cubic-bezier(.2,1.15,.36,1)' },
+        );
+      }
     };
 
     this.container.querySelector('#chain-move-left')?.addEventListener('click', () => {
@@ -1340,28 +1424,6 @@ export class AudioAppStudioView {
     });
 
     // Bidirectional Physical CNC Knob + Draggable EQ Curve Control
-    const slot = this.slots[this.selectedSlotIdx];
-    const setValue = (index: number, raw: number) => {
-      const value = Math.max(0, Math.min(100, Math.round(raw)));
-      slot.params[index].val = value;
-      this.container.querySelectorAll<HTMLElement>(`[data-param-idx="${index}"]`).forEach((control) => {
-        control.setAttribute('aria-valuenow', String(value));
-        control.setAttribute('aria-valuetext', value + '%');
-        control.querySelector<HTMLElement>('.dial-shadow')!.style.setProperty('--dial-angle', `${-130 + value * 2.6}deg`);
-        control.querySelector('em')!.textContent = value + '%';
-      });
-      const fader = this.container.querySelector<HTMLInputElement>('[data-kit-fader]');
-      if (index === 2 && fader) fader.value = String(value);
-      const graph = this.container.querySelector('.mock-eq-svg');
-      if (graph) {
-        const [a, b, c] = slot.params.map((p, i) => 54 - p.val * [0.36, 0.38, 0.34][i]);
-        const strokeD = `M0 50 C18 50 26 ${a} 45 ${a} S72 ${b} 90 ${b} S128 ${c} 145 ${c} H180`;
-        graph.querySelector('.eq-stroke-path')?.setAttribute('d', strokeD);
-        graph.querySelector('.eq-area-fill')?.setAttribute('d', `M0 64 L0 50 C18 50 26 ${a} 45 ${a} S72 ${b} 90 ${b} S128 ${c} 145 ${c} H180 L180 64 Z`);
-        graph.querySelectorAll<SVGCircleElement>('.eq-node').forEach((dot, i) => dot.setAttribute('cy', `${[a, b, c][i] / 64 * 100}%`));
-      }
-    };
-
     this.container.querySelectorAll<HTMLButtonElement>('[data-param-idx]').forEach((btn) => {
       const i = Number(btn.dataset.paramIdx);
       let pointer: number | null = null;
@@ -1373,14 +1435,14 @@ export class AudioAppStudioView {
         if (e.pointerId !== pointer) return;
         const delta = y - e.clientY + (e.clientX - x) * 0.5;
         if (Math.abs(delta) > 2) dragged = true;
-        if (dragged) setValue(i, start + delta * 0.7);
+        if (dragged) this.paintParameter(i, start + delta * 0.7);
       };
       btn.onpointerdown = (e) => {
         if (!e.isPrimary || e.button !== 0) return;
         pointer = e.pointerId;
         x = e.clientX;
         y = e.clientY;
-        start = slot.params[i].val;
+        start = this.slots[this.selectedSlotIdx].params[i].val;
         dragged = false;
         btn.setPointerCapture(e.pointerId);
       };
@@ -1394,11 +1456,11 @@ export class AudioAppStudioView {
         dragged = false;
       };
       btn.onclick = () => {
-        if (!dragged) setValue(i, (slot.params[i].val + 16) % 101);
+        if (!dragged) this.paintParameter(i, (this.slots[this.selectedSlotIdx].params[i].val + 16) % 101);
         dragged = false;
       };
       btn.onkeydown = (e) => {
-        const v = slot.params[i].val;
+        const v = this.slots[this.selectedSlotIdx].params[i].val;
         const step = e.shiftKey ? 10 : 1;
         const values: Record<string, number> = {
           ArrowUp: v + step,
@@ -1410,32 +1472,30 @@ export class AudioAppStudioView {
         };
         if (e.key in values) {
           e.preventDefault();
-          setValue(i, values[e.key]);
+          this.paintParameter(i, values[e.key]);
         }
       };
     });
 
-    // Direct vertical dragging on EQ Curve SVG nodes!
-    const eqSvg = this.container.querySelector<SVGSVGElement>('.mock-eq-svg');
-    eqSvg?.querySelectorAll<SVGCircleElement>('.eq-node').forEach((node) => {
-      const idx = Number(node.dataset.eqNode);
-      let activePid: number | null = null;
-      node.addEventListener('pointerdown', (e) => {
-        activePid = e.pointerId;
-        node.setPointerCapture(e.pointerId);
-      });
-      node.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== activePid || !eqSvg) return;
-        const rect = eqSvg.getBoundingClientRect();
-        const y = (e.clientY - rect.top) * 64 / Math.max(1, rect.height);
-        setValue(idx, (54 - y) / [0.36, 0.38, 0.34][idx]);
-      });
-      node.addEventListener('pointerup', () => (activePid = null));
-      node.addEventListener('pointercancel', () => (activePid = null));
-    });
+    const graph = this.container.querySelector<SVGSVGElement>('.mock-eq-svg')!;
+    let band: { index: number; pointer: number } | null = null;
+    graph.onpointerdown = (event) => {
+      const node = (event.target as Element).closest<SVGCircleElement>('[data-eq-node]');
+      if (!node || !event.isPrimary || event.button !== 0) return;
+      band = { index: Number(node.dataset.eqNode), pointer: event.pointerId };
+      graph.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    };
+    graph.onpointermove = (event) => {
+      if (band?.pointer !== event.pointerId) return;
+      const rect = graph.getBoundingClientRect();
+      const y = (event.clientY - rect.top) * 64 / Math.max(1, rect.height);
+      this.paintParameter(band.index, (54 - y) / [0.36, 0.38, 0.34][band.index]);
+    };
+    graph.onpointerup = graph.onpointercancel = graph.onlostpointercapture = () => { band = null; };
 
     const fader = this.container.querySelector<HTMLInputElement>('[data-kit-fader]');
-    if (fader) fader.oninput = () => setValue(2, Number(fader.value));
+    if (fader) fader.oninput = () => this.paintParameter(2, Number(fader.value));
     const preset = this.container.querySelector<HTMLSelectElement>('[data-kit-preset]');
     if (preset) {
       preset.onchange = () => {
