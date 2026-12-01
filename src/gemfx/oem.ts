@@ -1,29 +1,53 @@
 import './oem.css';
 import type {Lang} from '../i18n/translations';
 import type {mountAssembly,ScreenAnchor} from './assembly';
+import {initGemfxStory} from './story';
 
 const copy={
-  zh:{title:'GemFX 嵌入式音频核心',intro:'核心板的尺寸与布局可按可用空间定制，从电吉他护板下的薄腔，到效果器与音箱的内部托架。',
-    names:['电吉他','单块效果器','综合效果器','桌面吉他音箱','四种终端'],seats:['护板下方的电子腔','旋钮与踩钉之间','显示区右侧','箱体上层托架','点击设备，查看对应方案'],
-    overview:'查看全家福',back:'返回全家福',replay:'重播演示',
+  zh:{
+    kicker:'GemFX · 嵌入式音频核心',
+    title:'同一颗音频核心，\n装进你的产品。',
+    intro:'不必为每条产品线重造声音引擎。一颗可按腔体裁剪的亚毫秒核心板，横跨电吉他薄腔、单块、综合效果器与桌面音箱。',
+    specs:['核心板按腔体裁剪','< 0.5 ms 纯算法','1.18 ms 端到端'],
+    names:['电吉他','单块效果器','综合效果器','桌面吉他音箱','四种终端形态'],
+    seats:['无需改琴型 · 藏进护板薄腔','1.18 ms 跟手脚感 · 数字内核模拟质感','一颗核心驱动整条效果链','小腔体大动态 · 蓝牙与 App 直连','点击任意终端，放大查看内部集成标注'],
+    overview:'查看全家福',back:'返回全家福',replay:'播放装配演示',
     details:[
-      ['电吉他数字解决方案','可编程旋钮','琴身旋钮可映射为增益、音色或效果混合量，也可按预设切换控制功能。','音频直接输出','拾音器信号在琴内完成数字处理，处理后的音频可直接从琴身输出接口送至调音台或音频接口。','护板下的 GemFX 核心','核心板嵌在护板下，接收拾音器信号，在琴内完成音色与效果处理。'],
-      ['单块效果器方案','单踩钉控制','可用踩钉切换效果与旁通，把常用参数分配给面板旋钮。','踏板链路','处理后的信号从侧面接口送往下一块踏板或吉他音箱。','GemFX 效果核心','核心板位于踩钉与旋钮之间，运行这款踏板的效果算法。'],
-      ['综合效果器方案','分组控制','屏幕显示效果链；两排踩钉可分配给预设切换和单个效果开关。','表情踏板','右侧踏板可映射到音量、哇音或延时混合量，演奏时用脚连续调节。','GemFX 效果链核心','显示区旁的核心板运行整条效果链，随演奏者切换预设。'],
-      ['桌面吉他音箱方案','音色控制','前面板集中布置吉他输入、增益、音色和主音量，便于插琴后直接调音。','箱体与发声','功放驱动前障板内的扬声器，内嵌网罩保护振膜。','GemFX 前级核心','箱体上层的核心板负责前级音色处理，再将信号送入功放。']
-    ],choose:'单独查看设备',note:'OEM 结构概念演示',contact:'讨论你的产品方案',error:'模型暂时无法显示。'},
-  en:{title:'GemFX embedded audio core',intro:'Board dimensions and layout can be tailored to the space inside your product, from a shallow cavity beneath a guitar pickguard to a pedal or speaker enclosure.',
-    names:['Electric guitar','Stompbox','Multi-effects unit','Desktop guitar amp','Four enclosures'],seats:['Electronics cavity beneath the pickguard','Between the knobs and footswitch','Beside the display','Upper enclosure shelf','Select a device to explore its integration'],
-    overview:'Show all devices',back:'Back to all devices',replay:'Replay demo',
+      ['电吉他数字集成','随预设重映射的旋钮','不破坏经典琴面，原位旋钮即可在增益、干湿比与空间效果间随预设无缝切换。','插线即干湿直出','箱体与效果在琴内直接算完，一线直连调音台或声卡，出门演出告别厚重效果器板。','GemFX 音频核心','无需挖深琴身，直接藏进护板下方薄腔；高阻直拾不吃原琴木味，低热安静运行。'],
+      ['单块效果器集成','纯模拟般干脆的脚感','1.18 ms 端到端响应，踩下切音干脆无爆音，保留乐手挑剔的拨片瞬态与踏板直觉。','无缝融入踏板链路','高动态余量与低底噪输出，放进传统模拟效果器板中间串联也不塌不糊。','GemFX 音频核心','稳居踩钉与旋钮之间，以 < 0.5 ms 纯算法内核把一台数字工作站装进单块铁盒。'],
+      ['综合效果器集成','整条效果链一芯扛起','多效果并行运算与无缝换音色零断音，屏幕、双排踩钉与面板旋钮毫秒级同步。','连续表情控制','脚踏板行程高精采样直达算法底层，音量、哇音与延迟反馈实时顺滑跟脚。','GemFX 音频核心','单核统筹多效果链、预设存储与蓝牙/USB 通信，砍掉复杂的多芯片堆叠成本。'],
+      ['桌面吉他音箱集成','插琴即调的实体直觉','前面板旋钮直驱核心算法，不用掏手机也能盲调出通透的清音与饱满过载。','小箱体做出大动态','前级音色建模与箱体声学曲线联合调校，小体积也能给出不发扁的饱满低频与立体声场。','GemFX 音频核心','嵌于箱体上层托架，同时接管前级建模、蓝牙伴奏混音与品牌专属四端 App。']
+    ],choose:'单独查看设备',note:'点击上方任意终端可放大查看内部标注 · 向下滑动继续拆解核心工程',contact:'讨论你的产品方案',error:'模型暂时无法显示。'},
+  en:{
+    kicker:'GemFX · Embedded Audio Core',
+    title:'One audio core,\nbuilt into your product.',
+    intro:'Stop rebuilding your audio engine for every SKU. One sub-millisecond core tailored to your CAD—from shallow guitar cavities to stompboxes, multi-FX, and desktop amps.',
+    specs:['CAD-tailored footprint','< 0.5 ms DSP','1.18 ms Round-Trip'],
+    names:['Electric guitar','Stompbox','Multi-effects','Desktop amp','Four form factors'],
+    seats:['Zero body redesign · fits under pickguard','1.18 ms feel · analog immediacy','One core driving the full chain','Big headroom in a compact shell','Click any enclosure to inspect internal callouts'],
+    overview:'All devices',back:'Back to lineup',replay:'Play assembly demo',
     details:[
-      ['Digital guitar integration','Programmable knobs','Assign the onboard knobs to gain, tone or effect mix. A preset can change what each knob controls.','Direct audio output','Process the pickup signal inside the guitar and send the resulting audio straight from the instrument output to a mixer or audio interface.','GemFX beneath the pickguard','The onboard core receives the pickup signal and applies voicing and effects inside the guitar.'],
-      ['Stompbox integration','Footswitch control','Assign the switch to effect bypass and map the most-used parameters to the panel knobs.','Pedal signal path','The side output feeds the processed signal to the next pedal or guitar amp.','GemFX effects core','Mounted between the knobs and footswitch, the core runs the pedal’s effect algorithm.'],
-      ['Multi-effects integration','Grouped controls','The screen shows the effects chain. The two switch rows can recall presets and toggle individual effects.','Expression pedal','Assign the treadle to volume, wah or delay mix for continuous control while playing.','GemFX signal processor','Beside the display, the core runs the effects chain and recalls the selected preset.'],
-      ['Desktop guitar amp integration','Amp controls','The front panel brings together the instrument input, gain, tone and master volume.','Cabinet and speaker','The power stage drives the speaker mounted in the front baffle. A recessed grille protects its cone.','GemFX preamp core','Mounted on the upper shelf, the core voices the guitar signal before it reaches the power amp.']
-    ],choose:'View a device',note:'OEM integration concept',contact:'Discuss your product',error:'The model could not be displayed.'}
+      ['Digital guitar integration','Preset-mapped onboard dials','Keep the classic silhouette intact—stock knobs remap per preset across gain, tone, or wet mix.','Stage-ready direct out','Cab voicing and ambience finish inside the guitar—plug straight into FOH or an interface, no pedalboard required.','GemFX audio core','Tucks cleanly into the shallow pickguard cavity with Hi-Z pickup fidelity and cool, silent operation.'],
+      ['Stompbox integration','Analog-immediate footswitch','1.18 ms end-to-end latency with pop-free switching—plays with the pick snap guitarists demand.','Pedalboard-friendly headroom','Low noise floor and wide input headroom sit effortlessly alongside classic analog pedals.','GemFX audio core','Seated between switch and knobs, packing a < 0.5 ms DSP workstation into a single die-cast box.'],
+      ['Multi-effects integration','Gapless multi-effect switching','Full stereo chains run on a single core with instant, click-free preset changes across dual switch rows.','Expressive treadle response','High-resolution pedal sampling feeds wah, volume, or delay mix directly without zipper noise.','GemFX audio core','Unifies chain DSP, preset storage, and BLE/USB app sync—eliminating multi-chip BOM bloat.'],
+      ['Desktop amp integration','Hands-on front-panel voicing','Physical controls map straight to the core engine so players dial studio tones before ever opening an app.','Big feel, compact cabinet','Preamp modeling and acoustic tuning work together to deliver punchy dynamics at bedroom volumes.','GemFX audio core','Mounted on the upper shelf, running amp modeling, Bluetooth backing audio, and companion app sync together.']
+    ],choose:'View a device',note:'Click any enclosure above to inspect callouts · Scroll down to dissect the core',contact:'Discuss your product',error:'The model could not be displayed.'}
 };
 export function initOem(root:HTMLElement){
   const view=root.querySelector<HTMLElement>('#gfx-view')!;
+  let storyHost=root.querySelector<HTMLElement>('#gemfx-story');
+  if(!storyHost){
+    storyHost=document.createElement('div');
+    storyHost.id='gemfx-story';
+    storyHost.className='gxs';
+    storyHost.setAttribute('aria-label','GemFX hardware narrative');
+    root.append(storyHost);
+  }
+  const story=initGemfxStory(
+    storyHost,
+    ()=>root.querySelector<HTMLButtonElement>('#gemfx-contact')?.click(),
+    ()=>document.getElementById('tab-app')?.click()
+  );
   let lang:Lang='zh',selected=0,pending=false,visible=false,failed=false;
   let model:ReturnType<typeof mountAssembly>|undefined;
   const picker=root.querySelector<HTMLElement>('.gfx-picker')!;
@@ -58,7 +82,7 @@ export function initOem(root:HTMLElement){
       const upper=!sideNotes && i===2;
       const left=note.dataset.rail==='left';
       const endX=(sideNotes?(left?label.right:label.left):upper?label.left+label.width*.6:(label.left+label.right)/2)-stage.left;
-      const endY=(upper?label.bottom:label.top)-stage.top;
+      const endY=label.top-stage.top;
       const elbow=sideNotes?endX+(left?12:-12):endX;
       const lift=sideNotes?endY:upper?endY+10:endY-10;
       const group=strokes[i];
@@ -80,8 +104,10 @@ export function initOem(root:HTMLElement){
   layoutObserver.observe(layout);
   notes.forEach(note=>layoutObserver.observe(note));
   function select(index:number|null){
-    if(!model)return;
-    points=[];focused=index;updateDetails();caption();model.focus(index);updatePicker();
+    if(!model || (index!==null && focused===index))return;
+    points=[];focused=index;
+    root.classList.toggle('is-inspecting', index!==null);
+    updateDetails();caption();model.focus(index);updatePicker();
   }
   const buttons=copy.zh.names.slice(0,-1).map((_,i)=>{
     const button=document.createElement('button');button.type='button';
@@ -99,14 +125,17 @@ export function initOem(root:HTMLElement){
   }
   function caption(){
     const t=copy[lang],name=t.names[selected],seat=t.seats[selected];
+    root.querySelector<HTMLElement>('[data-copy="note"]')!.hidden = selected === buttons.length || focused !== null;
     root.querySelector('.gfx-name')!.textContent=name;
     root.querySelector('.gfx-caption')!.textContent=failed?t.error:focused!==null && points.length?t.details[focused][0]:seat;
     view.setAttribute('aria-label',name+' · GemFX · '+seat);
   }
+  let running=true;
   async function load(){
     pending=true;
     try{
       const {mountAssembly}=await import('./assembly');
+      if(!visible || !running)return;
       model=mountAssembly(view,index=>{selected=index;caption();updatePicker()},select,projected=>{
         points=projected;updateDetails();caption();
       });
@@ -114,15 +143,26 @@ export function initOem(root:HTMLElement){
     }catch(error){failed=true;caption();console.error('GemFX assembly',error);}
     finally{pending=false;updatePicker();}
   }
-  return (active:boolean,language:Lang)=>{
-    visible=active;root.hidden=!active;lang=language;model?.visible(active);
+  function show(active:boolean,language:Lang){
+    visible=active;root.hidden=!active;lang=language;model?.visible(active && running);
+    story?.show(active,language);
     if(!active)return;
     const t=copy[lang];
-    root.querySelector('h1')!.textContent=t.title;
+    const kicker=root.querySelector('.gfx-kicker');
+    if(kicker) kicker.textContent=t.kicker;
+    const h1=root.querySelector('h1')!;
+    h1.innerHTML=t.title.replace('\n','<br>');
     for(const key of ['intro','note'] as const)root.querySelector('[data-copy="'+key+'"]')!.textContent=t[key];
+    const specList=root.querySelector('.gfx-specs');
+    if(specList) specList.innerHTML=t.specs.map(s=>`<span>${s}</span>`).join('');
     root.querySelector('#gemfx-contact')!.textContent=t.contact;
     caption();updatePicker();updateDetails();
-    if(!model&&!pending&&!failed)void load();
-  };
+    if(running&&!model&&!pending&&!failed)void load();
+  }
+  return {show, setRunning(value:boolean){
+    running=value;
+    model?.visible(visible && running);
+    story?.setRunning(value);
+    if(visible && running && !model && !pending && !failed)void load();
+  }};
 }
-

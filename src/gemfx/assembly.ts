@@ -39,7 +39,8 @@ export type ScreenAnchor={x:number,y:number};
 export function mountAssembly(host:HTMLElement, onTerminal:(index:number)=>void, onPick:(index:number)=>void,
   onOverview:(points:ScreenAnchor[])=>void) {
   const scene=new T.Scene();
-  scene.background=new T.Color('#f3f3ef');
+  const backdrop = new T.Color(getComputedStyle(host).getPropertyValue('--studio-ground').trim() || '#f3f3ef');
+  scene.background = backdrop;
   let renderer:T.WebGLRenderer|SVGRenderer;
   const surface=document.createElement('canvas');
   const gl=surface.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});
@@ -92,7 +93,12 @@ export function mountAssembly(host:HTMLElement, onTerminal:(index:number)=>void,
   const lineup=builds.map((rig,i)=>{
     const item=rig.group.clone(true);
     item.visible=true;
-    item.add(core.clone(true));
+    const board = core.clone(true);
+    const shield = board.children[core.children.indexOf(lid)];
+    const guard = rig.pickguard ? item.children[rig.group.children.indexOf(rig.pickguard)] : null;
+    const pins = rig.anchors.map(part => part.getWorldPosition(new T.Vector3()));
+    pins.push(new T.Vector3());
+    item.add(board);
     const placement=layout[i];
     item.scale.setScalar(placement.scale);
     if(terminals[i]==='guitar'){
@@ -121,7 +127,7 @@ export function mountAssembly(host:HTMLElement, onTerminal:(index:number)=>void,
     });
     const finishes=Array.from(materials,([source,material])=>({source,material}));
     return {item,position:item.position.clone(),rotation:item.quaternion.clone(),
-      scale:placement.scale,entry:placement.entry,finishes};
+      scale:placement.scale,entry:placement.entry,finishes,board,shield,guard,pins,alpha:1};
   });
   const groupFrame=measureFrame(ensemble);
   ensemble.visible=false;scene.add(ensemble);
@@ -142,64 +148,105 @@ export function mountAssembly(host:HTMLElement, onTerminal:(index:number)=>void,
   const shotLength=9200, swap=6700;
   const soloDuration=shotLength*builds.length;
   const revealDuration=2150;
+  // Play the four assembly shots once, then keep the lineup available for inspection.
   let elapsed=0, since=0, frame=0, timer=0, enabled=false, inView=false, shown=-1;
   let aspect=1, overviewWidth=1;
   let focused:number|null=null;
 
-  type Entrance={
-    index:number; startCenter:T.Vector3;
-    startRotation:T.Quaternion; startScale:number; target:T.Vector3; half:number;
-  };
-  let entrance:Entrance|null=null;
-  const identity=new T.Quaternion();
-  const entranceLength=1450;
-  function restoreLineup(){
-    if(!entrance)return;
-    for(const {item,position,rotation,scale,finishes} of lineup){
-      item.visible=true;item.position.copy(position);item.quaternion.copy(rotation);item.scale.setScalar(scale);
-      for(const {material,source} of finishes){
-        material.opacity=source.opacity;material.transparent=source.transparent;material.depthWrite=source.depthWrite;
-      }
-    }
-    entrance=null;
+  const identity = new T.Quaternion();
+  const zero = new T.Vector3();
+  const cameraTarget = new T.Vector3();
+  const duration = 900;
+
+  function snapshot(){
+    return lineup.map(({item,board,shield,guard,alpha},i)=>({
+      center: builds[i].center.clone().multiplyScalar(item.scale.x).applyQuaternion(item.quaternion).add(item.position),
+      rotation:item.quaternion.clone(), scale:item.scale.x, alpha,
+      board:board.position.clone(), shield:shield.position.y, guard:guard?.position.clone(),
+    }));
   }
-  function drawEntrance(move:Entrance){
-    const t=smooth((elapsed/entranceLength-.09)/.91);
-    const {item}=lineup[move.index],rig=builds[move.index];
-    item.quaternion.slerpQuaternions(move.startRotation,identity,t);
-    item.scale.setScalar(T.MathUtils.lerp(move.startScale,1,t));
-    const center=move.startCenter.clone().lerp(rig.center,t);
-    item.position.copy(center).sub(rig.center.clone().multiplyScalar(item.scale.x).applyQuaternion(item.quaternion));
-    const fade=1-smooth(elapsed/(entranceLength*.32));
+  type Move = {poses:ReturnType<typeof snapshot>; target:T.Vector3; half:number; floor:number};
+  let move:Move|null = null;
+  let inspecting = false;
+  let openingReplay = false;
+
+  function opacity(entry:typeof lineup[number], value:number){
+    if(entry.alpha === value)return;
+    entry.alpha = value;
+    entry.item.visible = value > .001;
+    for(const {material,source} of entry.finishes){
+      const fading = value < .999;
+      material.transparent = fading || source.transparent;
+      material.depthWrite = !fading && source.depthWrite;
+      material.opacity = source.opacity * value;
+    }
+  }
+  function inspection(t:number){
+    const cameraFrame = focused === null ? groupFrame : builds[focused];
+    const width = focused === null || openingReplay ? aspect : aspect * overviewWidth;
+    const target = cameraFrame.center.clone();
+    let half = fitHalf(cameraFrame,width);
+    let floor = (focused === null ? speaker.floor : builds[focused].floor) - .6;
+    if(move){
+      target.lerp(move.target,1-t);
+      half = move.half * Math.pow(half/move.half,t);
+      floor = T.MathUtils.lerp(move.floor,floor,t);
+    }
     lineup.forEach((entry,i)=>{
-      if(i===move.index)return;
-      entry.item.visible=fade>.001;
-      for(const {source,material} of entry.finishes){
-        material.transparent=true;material.depthWrite=false;material.opacity=source.opacity*fade;
+      const active = focused === i, from = move?.poses[i];
+      const rig = builds[i], item = entry.item;
+      const orientation = active ? identity : entry.rotation;
+      const scale = active ? 1 : entry.scale;
+      item.quaternion.copy(orientation);
+      item.scale.setScalar(scale);
+      const center = rig.center.clone();
+      if(!active)center.multiplyScalar(scale).applyQuaternion(orientation).add(entry.position);
+      if(from){
+        item.quaternion.slerpQuaternions(from.rotation,orientation,t);
+        item.scale.setScalar(T.MathUtils.lerp(from.scale,scale,t));
+        center.lerp(from.center,1-t);
+      }
+      item.position.copy(center).sub(rig.center.clone().multiplyScalar(item.scale.x).applyQuaternion(item.quaternion));
+      const visible = focused === null || active ? 1 : 0;
+      opacity(entry,from ? T.MathUtils.lerp(from.alpha,visible,t) : visible);
+      entry.board.position.copy(from?.board ?? zero).multiplyScalar(1-t);
+      entry.shield.position.y = (from?.shield ?? 0)*(1-t);
+      entry.guard?.position.copy(from?.guard ?? zero).multiplyScalar(1-t);
+      if(active && from && t>0 && t<1){
+        // Protect the neck's silhouette while the upright guitar rotates towards the camera.
+        let envelope=half;
+        item.updateMatrixWorld(true);
+        for(const corner of rig.corners){
+          const delta=corner.clone().applyMatrix4(item.matrixWorld).sub(target);
+          envelope=Math.max(envelope,Math.abs(delta.dot(up))*1.04,Math.abs(delta.dot(right))*1.04/aspect);
+        }
+        half=T.MathUtils.lerp(half,envelope,smooth(t/.2)*smooth((1-t)/.2));
       }
     });
-    ground.position.y=T.MathUtils.lerp(speaker.floor,rig.floor,t)-.6;
-    const half=move.half*Math.pow(fitHalf(rig,aspect*overviewWidth)/move.half,t);
-    const target=move.target.clone().lerp(rig.center,t);
-    // A long neck sweeps a wider arc than either of its end poses.
-    item.updateMatrixWorld(true);
-    let envelope=half;
-    for(const corner of rig.corners){
-      const offset=corner.clone().applyMatrix4(item.matrixWorld).sub(target);
-      envelope=Math.max(envelope,Math.abs(offset.dot(up))*1.045,Math.abs(offset.dot(right))*1.045/aspect);
+    ground.position.y=floor;
+    paint(target,half);
+    if(t===1 && focused!==null && !openingReplay){
+      const {item,pins}=lineup[focused];
+      onOverview(pins.map(pin=>{
+        const p=item.localToWorld(pin.clone()).project(camera);
+        return {x:(1+p.x)/2,y:(1-p.y)/2};
+      }));
     }
-    const clearance=smooth(t/.16)*smooth((1-t)/.18);
-    paint(target,T.MathUtils.lerp(half,envelope,clearance));
   }
-
   function draw(now:number){
     frame=0;
     if(!enabled||!inView||document.hidden||!host.clientWidth||!host.clientHeight)return;
     if(since)elapsed+=now-since;
     since=now;
-    if(entrance){
-      if(elapsed<entranceLength && !reduced.matches){drawEntrance(entrance);schedule();return}
-      restoreLineup();elapsed=0;
+    if(inspecting){
+      const t=move && !reduced.matches ? smooth(elapsed/duration) : 1;
+      inspection(t);
+      if(t<1)schedule();
+      else {
+        move=null;
+        if(openingReplay)startReplay();
+      }
+      return;
     }
     const playhead=Math.min(elapsed,soloDuration+revealDuration);
     const groupShot=focused===null && playhead>=soloDuration;
@@ -220,16 +267,6 @@ export function mountAssembly(host:HTMLElement, onTerminal:(index:number)=>void,
       return;
     }
     const rig=builds[index];
-    if(focused!==null){
-      rig.group.position.set(0,0,0);rig.pickguard?.position.set(0,0,0);
-      core.position.y=0;lid.position.y=0;ground.position.y=rig.floor-.6;
-      paint(rig.center,fitHalf(rig,aspect*overviewWidth));
-      onOverview([...rig.anchors,core].map(part=>{
-        const p=part.getWorldPosition(new T.Vector3()).project(camera);
-        return {x:(1+p.x)/2,y:(1-p.y)/2};
-      }));
-      return;
-    }
     // Establish the whole instrument, track into its mounting bay, uncover
     // the board, exchange enclosures, then pull back to reveal the next one.
     function pose(start:number,end:number,backStart:number,backEnd:number){
@@ -258,6 +295,7 @@ export function mountAssembly(host:HTMLElement, onTerminal:(index:number)=>void,
     if(holdUntil)timer=window.setTimeout(schedule,Math.max(1,holdUntil-t));else schedule();
   }
   function paint(framing:T.Vector3,half:number){
+    cameraTarget.copy(framing);
     camera.position.copy(framing).addScaledVector(direction,600);camera.lookAt(framing);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
     camera.updateProjectionMatrix();
@@ -266,27 +304,37 @@ export function mountAssembly(host:HTMLElement, onTerminal:(index:number)=>void,
   function schedule(){
     if(!frame&&enabled&&inView&&!document.hidden)frame=requestAnimationFrame(draw);
   }
+  let renderWidth=0, renderHeight=0;
+  function resizeStage(){
+    const w=host.clientWidth,h=host.clientHeight;
+    if(!w || !h || (w===renderWidth && h===renderHeight))return;
+    renderWidth=w;renderHeight=h;aspect=w/h;
+    const railWidth=parseFloat(getComputedStyle(host).getPropertyValue('--gfx-model-width')) || 1;
+    overviewWidth=T.MathUtils.lerp(1,railWidth,smooth((w-780)/140));
+    renderer.setSize(w,h);
+    clearTimeout(timer);schedule();
+  }
   function refresh(){
     clearTimeout(timer);cancelAnimationFrame(frame);frame=0;since=0;
-    const w=host.clientWidth,h=host.clientHeight;
-    overviewWidth=parseFloat(getComputedStyle(host).getPropertyValue('--gfx-model-width')) || 1;
-    if(w&&h){aspect=w/h;renderer.setSize(w,h);}
-    schedule();
+    backdrop.set(getComputedStyle(host).getPropertyValue('--studio-ground').trim());
+    resizeStage();schedule();
   }
-  new ResizeObserver(refresh).observe(host);
+  new MutationObserver(refresh).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+  // A growing stage updates projection without restarting the camera's animation clock.
+  new ResizeObserver(resizeStage).observe(host);
   new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;refresh();}).observe(host);
   document.addEventListener('visibilitychange',refresh);
   reduced.addEventListener('change',refresh);
   const ray=new T.Raycaster();
   const targetRoots=lineup.map(({item})=>item);
   function hitDevice(event:MouseEvent){
-    if(shown<0 || entrance)return -1;
+    if(shown<0)return -1;
     const rect=renderer.domElement.getBoundingClientRect();
     const pointer=new T.Vector2(2*(event.clientX-rect.left)/rect.width-1,1-2*(event.clientY-rect.top)/rect.height);
     ray.setFromCamera(pointer,camera);
     if(!ensemble.visible)
       return ray.intersectObjects([builds[shown].group,core],true).length?shown:-1;
-    const hit=ray.intersectObjects(targetRoots,true)[0];
+    const hit=ray.intersectObjects(targetRoots.filter((_,i)=>lineup[i].alpha>.2),true)[0];
     if(!hit)return -1;
     let part:T.Object3D=hit.object;
     while(part.parent && part.parent!==ensemble)part=part.parent;
@@ -300,24 +348,39 @@ export function mountAssembly(host:HTMLElement, onTerminal:(index:number)=>void,
     if(event.pointerType==='mouse')host.style.cursor=hitDevice(event)>=0?'pointer':'';
   });
   function focus(index:number|null){
-    restoreLineup();
-    if(index!==null && ensemble.visible && !reduced.matches){
-      const item=lineup[index].item;
-      item.updateWorldMatrix(true,false);
-      entrance={index,startCenter:builds[index].center.clone().applyMatrix4(item.matrixWorld),
-        startRotation:item.quaternion.clone(),startScale:item.scale.x,
-        target:camera.position.clone().addScaledVector(direction,-600),half:camera.top};
-      onTerminal(index);
+    if(inspecting && focused===index && !openingReplay)return;
+    openingReplay=false;
+    if(!ensemble.visible && builds[shown]){
+      // Match the live assembly shot, including lifted parts, before handing it to the camera move.
+      const rig=builds[shown], entry=lineup[shown];
+      lineup.forEach((part,i)=>opacity(part,i===shown?1:0));
+      entry.item.position.copy(rig.group.position);
+      entry.item.quaternion.identity();entry.item.scale.setScalar(1);
+      entry.board.position.copy(core.position).sub(rig.group.position);
+      entry.shield.position.y=lid.position.y;
+      if(rig.pickguard)entry.guard?.position.copy(rig.pickguard.position);
+      rig.group.visible=false;
     }
-    elapsed=index===null?soloDuration+revealDuration:0;
-    if(index===null && shown===builds.length)onTerminal(shown);
-    focused=index;host.style.cursor='';
-    refresh();
+    move=shown<0 ? null : {poses:snapshot(),target:cameraTarget.clone(),half:camera.top,floor:ground.position.y};
+    ensemble.visible=true;core.visible=false;inspecting=true;focused=index;elapsed=0;
+    shown=index??builds.length;
+    host.dataset.terminal=index===null?'ensemble':terminals[index];
+    onTerminal(shown);host.style.cursor='';refresh();
   }
 
-
   function replay(){
-    restoreLineup();focused=null;elapsed=0;refresh();
+    focus(0);
+    openingReplay=true;
+  }
+  function startReplay(){
+    openingReplay=false;
+    // Reset the dormant family copies for the next lineup shot.
+    for(const entry of lineup){
+      opacity(entry,1);entry.item.position.copy(entry.position);entry.item.quaternion.copy(entry.rotation);
+      entry.item.scale.setScalar(entry.scale);entry.board.position.set(0,0,0);
+      entry.shield.position.y=0;entry.guard?.position.set(0,0,0);
+    }
+    inspecting=false;move=null;focused=null;shown=-1;elapsed=0;refresh();
   }
   return {focus,replay,visible(value:boolean){if(enabled!==value){enabled=value;refresh();}}};
 }

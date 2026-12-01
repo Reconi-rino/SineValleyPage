@@ -158,11 +158,11 @@ function pads(){
   }
   return g;
 }
-function screenArt(mode){
+function screenArt(mode,night){
   const c=document.createElement('canvas');c.width=mode==='phone'?480:1200;c.height=mode==='phone'?924:mode==='tablet'?760:680;
-  const ctx=c.getContext('2d'),w=c.width,h=c.height,accent='#ff5500',black='#252726',grey='#d5d6d0';
+  const ctx=c.getContext('2d'),w=c.width,h=c.height,accent='#ff5500',black='#252726',grey=night?'#424847':'#d5d6d0';
   const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
-  const text=(v,x,y,size,color)=>{ctx.font='500 '+size+'px monospace';ctx.fillStyle=color;ctx.fillText(v,x,y)};
+  const text=(v,x,y,size,color)=>{if(night && color===black)color='#dde0d9';ctx.font='500 '+size+'px monospace';ctx.fillStyle=color;ctx.fillText(v,x,y)};
   function eq(x,y,width,height){
     rect(x,y,width,height,'#252725');
     for(let i=1;i<8;i++)rect(x+width*i/8,y,1,height,'#494c45');
@@ -172,9 +172,9 @@ function screenArt(mode){
   }
   function steps(x,y,width,height){
     const dx=width/16,dy=height/3;
-    for(let r=0;r<3;r++)for(let i=0;i<16;i++)rect(x+i*dx,y+r*dy,dx-3,dy-3,((i+r*3)%(r===2?2:4)===0)?accent:'#b6b8af');
+    for(let r=0;r<3;r++)for(let i=0;i<16;i++)rect(x+i*dx,y+r*dy,dx-3,dy-3,((i+r*3)%(r===2?2:4)===0)?accent:(night?'#525958':'#b6b8af'));
   }
-  rect(0,0,w,h,'#eaeae4');rect(0,0,w,49,black);text('SIGNAL STUDIO',18,31,18,'#edeee7');rect(w-47,17,20,4,accent);
+  rect(0,0,w,h,night?'#303536':'#eaeae4');rect(0,0,w,49,black);text('SIGNAL STUDIO',18,31,18,'#edeee7');rect(w-47,17,20,4,accent);
   if(mode==='phone'){
     text('04 / CLEAN',24,103,28,black);eq(24,132,w-48,215);
     ['AMP','CAB','DLY','REV'].forEach((t,i)=>{const y=378+i*84;rect(24,y,w-48,66,grey);rect(24,y,4,66,i===0?accent:black);text(t,45,y+42,25,black);rect(w-123,y+30,62,3,'#747870')});
@@ -186,28 +186,28 @@ function screenArt(mode){
       rect(x+23,425,215,1,'#8d9086');rect(x+109,448,34,4,accent)});
     steps(40,554,w-80,133);
   }else{
-    rect(0,50,216,h-50,'#d6d8d0');rect(w-180,50,180,h-50,'#d8d9d1');
+    rect(0,50,216,h-50,night?'#383d3d':'#d6d8d0');rect(w-180,50,180,h-50,night?'#393e3e':'#d8d9d1');
     text('PRESETS',20,95,18,black);['01  CLEAN','02  STACK','03  LEAD','04  AMBIENT'].forEach((t,i)=>{if(!i)rect(12,118,186,40,black);text(t,25,146+i*48,17,i?black:'#eee')});
     text('SIGNAL CHAIN',244,96,21,black);eq(245,120,743,222);
     ['GT','COMP','AMP','CAB','DLY'].forEach((t,i)=>{const x=245+i*151;rect(x,378,134,66,i===2?black:grey);text(t,x+15,417,20,i===2?'white':black)});
     steps(245,501,744,127);text('OUTPUT',w-156,96,18,black);
-    for(let i=0;i<15;i++)for(let j=0;j<2;j++)rect(w-135+j*31,484-19*i,22,13,i<11-j?(i>8?accent:black):'#bbbdaf');
+    for(let i=0;i<15;i++)for(let j=0;j<2;j++)rect(w-135+j*31,484-19*i,22,13,i<11-j?(i>8?accent:(night?'#99a398':black)):(night?'#525958':'#bbbdaf'));
   }
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;return tex;
 }
-function display(g,type,w,h,d,corner){
+function display(g,type,w,h,d,corner,night){
   box(g,w,h,d,corner,silver);box(g,w-.9,h-.9,1.1,corner*.9,edge,0,0,d/2);
   box(g,w-2,h-2,1.2,corner*.86,ink,0,0,d/2+.44);
   const pad=type==='phone'?2.7:type==='tablet'?4:3;
-  const panel=mesh(g,new T.PlaneGeometry(w-2*pad,h-2*pad),new T.MeshBasicMaterial({map:screenArt(type)}),0,0,d/2+1.09);panel.castShadow=false;
+  const panel=mesh(g,new T.PlaneGeometry(w-2*pad,h-2*pad),new T.MeshBasicMaterial({map:screenArt(type,night)}),0,0,d/2+1.09);panel.castShadow=false;
 }
-function hero(){
+function hero(night){
   const g=new T.Group(), right=V(.919,0,-.394),front=V(.394,0,.919);
   function place(obj,x,y,z){obj.position.copy(right).multiplyScalar(x).addScaledVector(front,z);obj.position.y=y;g.add(obj);return obj}
-  const monitor=place(new T.Group(),65,124,-32);monitor.rotation.x=-.055;display(monitor,'desktop',246,145,3.5,2.4);
+  const monitor=place(new T.Group(),65,124,-32);monitor.rotation.x=-.055;display(monitor,'desktop',246,145,3.5,2.4,night);
   const stand=place(new T.Group(),65,0,-37);box(stand,68,2.4,42,1.1,silver,0,1.2);box(stand,24,58,4.8,1.2,silver,0,31,-5);
-  const tablet=place(new T.Group(),-64,40,53);tablet.rotation.set(-.46,-.04,0);display(tablet,'tablet',137,84,3.4,4);
-  const phone=place(new T.Group(),-140,40,95);phone.rotation.set(-.18,.12,0);display(phone,'phone',41,79,3.7,4.2);
+  const tablet=place(new T.Group(),-64,40,53);tablet.rotation.set(-.46,-.04,0);display(tablet,'tablet',137,84,3.4,4,night);
+  const phone=place(new T.Group(),-140,40,95);phone.rotation.set(-.18,.12,0);display(phone,'phone',41,79,3.7,4.2,night);
   const module=place(new T.Group(),40,0,105);module.rotation.y=-.12;
   box(module,63,13.5,38,1.55,ink,0,7.1);box(module,61,.8,36,1.2,rubber,0,.5);
   for(let i=0;i<8;i++)box(module,1.3,.4,4,.21,brass,13+i*1.65,14,-12);
@@ -229,9 +229,11 @@ function hero(){
   return g;
 }
 export function bake(name,width){
-  const isHero=name==='hero',h=isHero?Math.round(width*2/3):width;
+  const night=name==='hero-night';
+  const backdrop=night?0x1c1f21:0xf3f3ef;
+  const isHero=name==='hero'||night,h=isHero?Math.round(width*2/3):width;
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
-  renderer.setSize(width,h,false);renderer.setClearColor(0xf3f3ef,isHero?1:0);
+  renderer.setSize(width,h,false);renderer.setClearColor(backdrop,isHero?1:0);
   const scene=new T.Scene(),room=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromScene(room,.04);scene.environment=env.texture;scene.environmentIntensity=.82;
   const precision=name.startsWith('knob-') || name.startsWith('footswitch');
   const strip=precision?stripEnvironment():null;
@@ -239,7 +241,7 @@ export function bake(name,width){
   if(reflection){scene.environment=reflection.texture;scene.environmentIntensity=1.04}
   scene.add(new T.HemisphereLight(0xffffff,0xe0dfd8,precision?.62:1.45));
   const light=new T.DirectionalLight(0xffffff,precision?1.15:2.0);light.position.set(-105,270,precision?-115:100);scene.add(light);
-  const g=isHero?hero():name.startsWith('knob-')?knob(name.split('-')[1],name.endsWith('-body')):name==='fader-cap'?fader():name==='drum-pad'?pads():footswitch(name);scene.add(g);
+  const g=isHero?hero(night):name.startsWith('knob-')?knob(name.split('-')[1],name.endsWith('-body')):name==='fader-cap'?fader():name==='drum-pad'?pads():footswitch(name);scene.add(g);
   const camera=new T.OrthographicCamera(-1,1,1,-1,.01,2000),direction=isHero?V(.394,Math.tan(Math.PI/6),.919).normalize():V(0,1,0);
   camera.up.copy(isHero?V(0,1,0):V(0,0,-1));camera.position.copy(direction).multiplyScalar(650);camera.lookAt(0,0,0);camera.updateMatrixWorld();
   const projected=new T.Box3(),p=new T.Vector3();g.updateMatrixWorld(true);
@@ -247,9 +249,9 @@ export function bake(name,width){
   const size=projected.getSize(V(0,0,0)),cen=projected.getCenter(V(0,0,0));if(!isHero){cen.x=0;cen.y=0}
   const half=name.startsWith('footswitch')?21.4:Math.max(size.y,size.x*h/width)*(isHero?.555:.55);
   camera.left=cen.x-half*width/h;camera.right=cen.x+half*width/h;camera.bottom=cen.y-half;camera.top=cen.y+half;camera.updateProjectionMatrix();
-  if(isHero){scene.background=new T.Color(0xf3f3ef);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;light.castShadow=true;light.shadow.mapSize.set(2048,2048);
+  if(isHero){scene.background=new T.Color(backdrop);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;light.castShadow=true;light.shadow.mapSize.set(2048,2048);
     Object.assign(light.shadow.camera,{left:-285,right:285,top:240,bottom:-240,near:.1,far:700});light.shadow.camera.updateProjectionMatrix();light.shadow.normalBias=.12;
-    const floor=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShadowMaterial({opacity:.13}));floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
+    const floor=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShadowMaterial({opacity:night?.42:.13}));floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
   }
   if(precision){
     renderer.shadowMap.enabled=true;
@@ -258,7 +260,7 @@ export function bake(name,width){
     Object.assign(light.shadow.camera,{left:-35,right:35,top:35,bottom:-35,near:1,far:400});
     light.shadow.camera.updateProjectionMatrix();light.shadow.normalBias=.035;
   }
-  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=isHero?.91:precision?1.0:.79;
+  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=isHero?(night?.71:.91):precision?1.0:.79;
   let result=renderer.domElement;
   if(isHero){
     // Accumulate an extended strip source offline for soft contact shadows.

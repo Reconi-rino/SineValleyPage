@@ -1657,3 +1657,455 @@
 .app-kit-grid { --mock-accent:#ff5500; transition:--mock-accent 280ms ease; }
 [data-material=stage] .app-kit-grid { --mock-accent:#00d2a0; }
 [data-material=vintage] .app-kit-grid { --mock-accent:#c46a28; }
+
+.app-hero-spread picture { display:block; min-width:0; }
+
+[data-theme='dark'] .app-hero-spread {
+  color:var(--ink); background:var(--studio-ground); border-color:var(--line);
+}
+[data-theme='dark'] .app-hero-spread h1 { color:var(--ink); }
+[data-theme='dark'] .app-hero-spread :is(.app-hero-sub,.app-badge,.app-platform-tags span) { color:var(--ink-dim); }
+[data-theme='dark'] .app-enter-studio { background:var(--surface-hover); color:var(--ink); border:1px solid var(--line-strong); }
+[data-theme='dark'] .app-enter-studio:hover { background:#393d3f; }
+[data-theme='dark'] .seg-btn.active { background:var(--surface-hover); color:var(--ink); box-shadow:inset 0 -2px var(--signal); }
+[data-theme='dark'] .app-device-stage {
+  background:radial-gradient(ellipse at 48% 40%,#292d2e,#191b1d);
+  border-color:var(--line);
+}
+
+/* Night chassis finishes retain the selected brand's hardware and signal color. */
+[data-theme='dark'] .mock-frame {
+  --mock-ink:#eeefec; --mock-dim:#b0b6b3; --mock-line:#4b5050;
+  --case-rim:#515657; --rack-ink:#ecede9;
+}
+[data-theme='dark'] .mock-frame.skin-lab {
+  --deck:#2b2e30; --rack:#1a1c1d; --mock-panel:#282b2d; --mock-bg:#222527;
+  --mock-surface:#35393b; --key-face:#454a4c; --key-base:#25292b; --socket:#17191b;
+}
+[data-theme='dark'] .mock-frame.skin-vintage {
+  --deck:#38302b; --rack:#211c19; --mock-panel:#332c27; --mock-bg:#29231f;
+  --mock-surface:#43392f; --key-face:#534437; --key-base:#372d26; --socket:#201a17;
+  --mock-dim:#ccbaaa; --mock-line:#55483c; --case-rim:#615349;
+}
+[data-theme='dark'] .mock-slot.is-selected {
+  background:var(--mock-surface); color:var(--mock-ink); box-shadow:inset 0 -2px var(--mock-accent);
+}
+[data-theme='dark'] .seq-pad:not(.is-on) :is(i,em) { --cap:url('/app-media/keycap-stage-off.webp'); }
+[data-theme='dark'] .app-kit-grid { color:var(--ink); background:var(--line); }
+[data-theme='dark'] .kit-specimen { background:var(--surface); }
+[data-theme='dark'] .kit-specimen:nth-child(-n+3) { background:linear-gradient(145deg,#262a2b,#1c1e20); }
+[data-theme='dark'] .kit-specimen figcaption { border-color:var(--line); }
+[data-theme='dark'] .kit-specimen .mock-knob-btn .mono-label { color:var(--ink-dim); }
+[data-theme='dark'] .kit-specimen .mock-knob-btn em { color:var(--ink); }
+[data-theme='dark'] .kit-fader input { background-image:linear-gradient(var(--ink-faint),var(--ink-faint)); }
+[data-theme='dark'] .kit-vu i {
+  background:repeating-linear-gradient(0deg,transparent 0 4px,var(--surface) 4px 6px),linear-gradient(to top,#aeb7a9 81%,var(--signal) 81%);
+}
+[data-theme='dark'] :is(.kit-routing,.kit-presets,.kit-chain b) {
+  background:var(--surface-hover); color:var(--ink); border-color:var(--line-strong);
+}
+[data-theme='dark'] .kit-chain b:nth-child(2) { border-color:var(--signal); }
+[data-theme='dark'] .route-heading { border-color:var(--line-strong); }
+[data-theme='dark'] .route-wire rect,[data-theme='dark'] .route-jacks { fill:var(--surface-hover); }
+[data-theme='dark'] .route-jacks { color:var(--ink-dim); stroke:var(--ink-dim); }
+[data-theme='dark'] .kit-routing[data-path=effect] .route-effect,
+[data-theme='dark'] .kit-routing[data-path=direct] .route-direct { color:var(--signal); }
+[data-theme='dark'] .kit-eq path:first-child { stroke:var(--line-strong); }
+
+/* =========================================================
+   ASYMMETRIC ELEKTRON CONTROL CATALOG (BREAKING 3x3 GRID)
+   Row 1: 2-Col Interactive Signal Routing + 1-Col Knob/Fader Pair
+   Row 2: Wide 16-Step Drum Banner + Presets
+   Row 3: Wide Chromatic Tuner Banner + Footswitch & VU
+   ========================================================= */
+.app-kit-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.kit-row-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+
+.kit-cell {
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.kit-cell-routing {
+  border-right: 1px solid var(--line);
+}
+
+.kit-cell-head,
+.elektron-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kit-cell-title,
+.elektron-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.elektron-sub {
+  font-size: 13px;
+  color: var(--ink-dim);
+  margin-top: 4px;
+}
+
+.kit-cell-meta,
+.elektron-stat {
+  font-size: 10.5px;
+  color: var(--ink-dim);
+}
+
+/* Elektron Technical Schematic SVG */
+.elektron-schematic {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  justify-content: space-between;
+}
+
+.elektron-stage {
+  padding: 10px 0 4px;
+}
+
+.elektron-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.el-rail-passive {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.3;
+  stroke-dasharray: 3 3;
+  stroke-linejoin: round;
+}
+
+.el-rail-active {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.el-io-dot {
+  fill: var(--signal);
+}
+
+.el-io-txt {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--ink-dim);
+}
+
+.el-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.el-node rect {
+  fill: var(--surface-panel);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  transition: stroke 0.16s, fill 0.16s, opacity 0.16s;
+}
+
+.el-node.is-on rect {
+  stroke: var(--signal);
+}
+
+.el-node.is-bypassed rect {
+  fill: var(--bg);
+  stroke: var(--line-strong);
+  stroke-dasharray: 3 2;
+}
+
+.el-node:hover rect,
+.el-node:focus-visible rect {
+  stroke: var(--signal);
+  stroke-width: 2;
+}
+
+.el-node-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.el-node.is-bypassed .el-node-code {
+  fill: var(--ink-dim);
+}
+
+.el-node-state {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  fill: var(--signal);
+}
+
+.el-node.is-bypassed .el-node-state {
+  fill: var(--ink-faint);
+}
+
+.el-detour-lbl {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+  fill: var(--signal);
+}
+
+/* Right Parameter Pair (Rotary Knob + Precision Fader) */
+.kit-param-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: center;
+  flex: 1;
+}
+
+.kit-param-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.kit-param-fader {
+  width: 100%;
+}
+
+.kit-fader-val {
+  font-size: 10.5px;
+  color: var(--ink);
+}
+
+.kit-subcap {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+/* Wide Horizontal Banners (16-Step Drum + Chromatic Tuner) */
+.kit-banner {
+  display: grid;
+  grid-template-columns: 220px 1fr auto;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.kit-banner:last-child {
+  border-bottom: none;
+}
+
+.kit-banner-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kit-banner-drum {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 5px;
+  align-items: center;
+}
+
+.kit-step-pill {
+  height: 26px;
+  border-radius: 3px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  transition: background 0.12s, border-color 0.12s, transform 0.08s;
+}
+
+.kit-step-pill.is-bar:not(:first-child) {
+  margin-left: 4px;
+}
+
+.kit-step-pill:hover {
+  border-color: var(--signal);
+}
+
+.kit-step-pill.is-on {
+  background: var(--signal);
+  border-color: var(--signal);
+}
+
+.kit-step-pill:active {
+  transform: translateY(1px);
+}
+
+.kit-banner-right {
+  display: flex;
+  align-items: center;
+}
+
+.kit-banner-scale {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.kit-tuner-wide {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.kit-tuner-wide i {
+  display: block;
+  width: 1.5px;
+  height: 10px;
+  background: var(--line-strong);
+}
+
+.kit-tuner-wide i.major {
+  height: 16px;
+  background: var(--ink-dim);
+}
+
+.kit-tuner-wide i.center {
+  height: 26px;
+  width: 2.5px;
+  background: var(--signal);
+}
+
+.kit-tuner-read {
+  font-size: 11px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.kit-banner-meters {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.kit-switch-mini {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.kit-switch-mini img {
+  width: 54px;
+  height: 54px;
+  display: block;
+}
+
+.kit-vu-compact {
+  height: 44px;
+}
+
+@media (max-width: 960px) {
+  .kit-row-hero {
+    grid-template-columns: 1fr;
+  }
+  .kit-cell-routing {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .kit-banner {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .kit-banner-drum {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .kit-step-pill.is-bar:not(:first-child) {
+    margin-left: 0;
+  }
+}
+
+.app-hero-product { position:relative; min-width:0; --hero-meter-ink:#444941; --hero-meter-bed:#b8b9b0; }
+[data-theme=dark] .app-hero-product { --hero-meter-ink:#acb5a8; --hero-meter-bed:#424744; }
+.hero-signals { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.hero-playhead { animation:hero-step 2.4s steps(16,end) infinite; }
+.hero-meter { animation:hero-level 1.2s steps(1,end) infinite; }
+.hero-meter-1 { animation-delay:-.15s; }
+.hero-response { animation:hero-eq 4.8s ease-in-out infinite alternate; }
+.hero-signals :is(.hero-playhead,.hero-meter,.hero-response) { animation-play-state:var(--hero-play,paused); }
+@keyframes hero-step { to { transform:translateX(var(--travel)); } }
+@keyframes hero-level {
+  0%,50% { clip-path:inset(7% 0 0) fill-box; } 12.5%,75% { clip-path:inset(27% 0 0) fill-box; }
+  25%,62.5% { clip-path:inset(20% 0 0) fill-box; } 37.5%,87.5% { clip-path:inset(40% 0 0) fill-box; }
+}
+.hero-meter { transform-box:fill-box; }
+@keyframes hero-eq {
+  from { d:path("M0 45 C32 49 51 14 72 29 S112 40 140 33 S193 55 240 39"); }
+  to   { d:path("M0 40 C32 38 51 56 72 48 S112 43 140 24 S193 26 240 41"); }
+}
+@media(prefers-reduced-motion:reduce){ .hero-signals {display:none;} }
+
+
+/* The projected glass and cable share the photograph's camera transform. */
+.app-hero-product { overflow:clip; align-self:center; }
+.hero-camera { position:relative; transform-origin:65% 64%; }
+.hero-wake,.hero-cable-pulse { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  [data-boot] .hero-camera { animation:hero-camera-entry 840ms var(--route-damping) both; }
+  [data-boot] .hero-cable-pulse {
+    display:block; fill:none; stroke:#ffe1b8; stroke-linecap:round; stroke-width:5;
+    stroke-dasharray:.13 1; animation:hero-cable-send 330ms ease-in-out both;
+  }
+  [data-boot] .hero-wake { display:inline; fill:#1a1e1e; }
+  [data-boot] .hero-wake rect { transform-box:fill-box; animation:hero-glass-open 325ms var(--route-damping) var(--wake-delay) both; }
+  .wake-upper { transform-origin:center top; }
+  .wake-lower { transform-origin:center bottom; }
+  [data-boot] .wake-line {
+    stroke:#d6dbd6; transform-origin:center; transform-box:fill-box;
+    animation:hero-screen-ignite 210ms ease-out var(--wake-delay) both;
+  }
+  .app-hero-product[data-boot] :is(.hero-camera,.hero-cable-pulse,.hero-wake rect,.wake-line) {
+    animation-play-state:var(--hero-play,paused);
+  }
+  .app-hero-product[data-boot=armed] :is(.hero-camera,.hero-cable-pulse,.hero-wake rect,.wake-line),
+  html[data-tab-motion] .app-hero-product .hero-camera { animation-play-state:paused; }
+}
+@keyframes hero-camera-entry {
+  from { transform:translate(2%,2.5%) scale(.90); }
+  to { transform:none; }
+}
+@keyframes hero-cable-send {
+  from { stroke-dashoffset:.14; opacity:0; }
+  12% { opacity:1; }
+  85% { opacity:1; }
+  to { stroke-dashoffset:-1; opacity:0; }
+}
+@keyframes hero-glass-open { from {transform:scaleY(1)} to {transform:scaleY(0)} }
+@keyframes hero-screen-ignite {
+  from {transform:scaleX(.06);opacity:0}
+  35% {opacity:.85}
+  to {transform:scaleX(1);opacity:0}
+}

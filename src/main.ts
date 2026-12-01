@@ -1,3 +1,4 @@
+import {initRouteMotion, initTabRail, observeSignal, tabOrder} from './ui/routeMotion';
 import { initOem } from './gemfx/oem';
 import { initWorkbench } from './sn1/workbench';
 import './styles/main.css';
@@ -9,7 +10,7 @@ import { TRANSLATIONS, type Lang, type TabId } from './i18n/translations';
 type Theme = 'light' | 'dark';
 
 function initApp(): void {
-  const showOem = initOem(document.getElementById('gemfx-oem')!);
+  const oem = initOem(document.getElementById('gemfx-oem')!);
   const heroSection = document.getElementById('hero')!;
   const consoleSection = document.getElementById('console')!;
   const sn1Workbench = document.getElementById('sn1-workbench')!;
@@ -25,6 +26,7 @@ function initApp(): void {
   const navContactLink = document.getElementById('nav-contact-link') as HTMLAnchorElement;
 
   const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.tab-btn'));
+  const rail = initTabRail(tabButtons);
   const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.mode-pill'));
   const driveSlider = document.getElementById('ctrl-drive') as HTMLInputElement;
   const spaceSlider = document.getElementById('ctrl-space') as HTMLInputElement;
@@ -45,7 +47,11 @@ function initApp(): void {
   let lastPacketFire = 0;
 
   // Visibility-gated rendering (0% offscreen CPU/GPU cost)
-  let heroVisible = true;
+  let heroVisible = false;
+  let paintedHero = false;
+  let graphicsRunning = false;
+  let homeFrame = 0, prevMs = performance.now();
+  const startMs = prevMs;
   let consoleVisible = false;
   const setWorkbenchLanguage = initWorkbench(sn1Workbench);
 
@@ -59,8 +65,9 @@ function initApp(): void {
 
         }
       }
+      syncHomeLoop();
     },
-    { rootMargin: '80px 0px' }
+    { rootMargin: '0px' }
   );
   visObserver.observe(heroSection);
   visObserver.observe(consoleSection);
@@ -81,6 +88,7 @@ function initApp(): void {
     } else {
       document.documentElement.setAttribute('data-theme', 'dark');
     }
+    appStudioView.setTheme(!isLight);
     heroGraphic.setTheme(isLight);
     pipelineGraphic.setTheme(isLight);
     const navStr = TRANSLATIONS[currentLang].nav;
@@ -88,7 +96,9 @@ function initApp(): void {
   };
 
   themeBtn.addEventListener('click', () => {
-    applyTheme(currentTheme === 'light' ? 'dark' : 'light');
+    const next = currentTheme === 'light' ? 'dark' : 'light';
+    applyTheme(next);
+    try { localStorage.setItem('sinevalley.theme', next); } catch {}
   });
 
   // =========================================================
@@ -96,7 +106,7 @@ function initApp(): void {
   // =========================================================
   const renderSubPageContent = () => {
     const hardware = currentTab === 'hardware';
-    showOem(hardware, currentLang);
+    oem.show(hardware, currentLang);
     document.querySelector<HTMLElement>('.subpage-card')!.hidden = hardware;
     document.getElementById('subpage-tbd-pill')!.hidden = hardware;
     if (currentTab === 'home' || hardware) {
@@ -133,6 +143,7 @@ function initApp(): void {
     setText('tab-dsp', s.nav.dsp);
     setText('tab-app', s.nav.app);
     setText('tab-sn1', s.nav.sn1);
+    rail.align();
     setText('nav-contact-link', s.nav.contact);
     setText('lang-toggle', s.nav.langToggle);
     themeBtn.textContent = currentTheme === 'light' ? s.nav.themeToDark : s.nav.themeToLight;
@@ -246,43 +257,53 @@ function initApp(): void {
     () => switchTab('home', true)
   );
 
-  const switchTab = (tab: TabId, scrollToContact = false) => {
-    currentTab = tab;
-    document.getElementById(tab === 'sn1' ? 'sn1-detail-mount' : 'sn1-home-mount')!.append(sn1Workbench);
-    tabButtons.forEach((b) => {
-      const isActive = b.dataset.tab === tab;
-      b.classList.toggle('active', isActive);
-      b.setAttribute('aria-selected', String(isActive));
+  const routeView = (tab:TabId) => tab === 'home' ? homeView : tab === 'app' ? appStudioEl : subpageView;
+  const transition = initRouteMotion(running => {
+    graphicsRunning = running;
+    syncHomeLoop();
+    appStudioView.setRunning(running);
+    oem.setRunning(running);
+  });
+  let requested: TabId | undefined;
+  let contactRequested = false;
+
+  function switchTab(tab:TabId, scrollToContact=false) {
+    const initial = requested === undefined;
+    const hash = scrollToContact ? '#contact' : tab === 'home' ? '#/' : '#/' + tab;
+    if (!initial && requested === tab && (currentTab === tab || contactRequested === scrollToContact)) {
+      if (tab === currentTab) {
+        contactRequested = scrollToContact;
+        if (location.hash !== hash) history.replaceState(null, '', hash);
+        positionPage();
+      }
+      return;
+    }
+    const dir = Math.sign(tabOrder.indexOf(tab) - tabOrder.indexOf(currentTab)) || 1;
+    requested = tab;
+    contactRequested = scrollToContact;
+    rail.select(tab, !initial);
+    void transition(tab, dir, initial, routeView(currentTab), () => {
+      currentTab = tab;
+      const mount = document.getElementById(tab === 'sn1' ? 'sn1-detail-mount' : 'sn1-home-mount')!;
+      if (sn1Workbench.parentElement !== mount) mount.append(sn1Workbench);
+      homeView.hidden = tab !== 'home';
+      subpageView.hidden = tab === 'home' || tab === 'app';
+      if (tab === 'home' && !paintedHero && !scrollToContact && !document.hidden) {
+        heroGraphic.render(0, 0, null, .28);
+        paintedHero = true;
+      }
+      if (tab === 'app') appStudioView.show(); else appStudioView.hide();
+      if (subpageView.hidden) oem.show(false,currentLang); else renderSubPageContent();
+      if (!initial || !location.hash || location.hash.startsWith('#/')) history.replaceState(null,'',hash);
+      if (!initial || location.hash.startsWith('#/')) positionPage();
+      return routeView(tab);
     });
 
-    if (tab === 'home') {
-      homeView.hidden = false;
-      subpageView.hidden = true;
-      appStudioView.hide();
-      window.history.replaceState(null, '', scrollToContact ? '#contact' : '#/');
-      if (scrollToContact) {
-        requestAnimationFrame(() => {
-          document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-        });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      }
-    } else if (tab === 'app') {
-      homeView.hidden = true;
-      subpageView.hidden = true;
-      appStudioView.setLanguage(currentLang);
-      appStudioView.show();
-      window.history.replaceState(null, '', '#/app');
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    } else {
-      homeView.hidden = true;
-      appStudioView.hide();
-      subpageView.hidden = false;
-      renderSubPageContent();
-      window.history.replaceState(null, '', `#/${tab}`);
-      window.scrollTo({ top: 0, behavior: 'auto' });
+    function positionPage() {
+      if (scrollToContact) document.getElementById('contact')?.scrollIntoView({behavior:'instant'});
+      else window.scrollTo({top:0,behavior:'instant'});
     }
-  };
+  }
 
   tabButtons.forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab as TabId));
@@ -302,7 +323,7 @@ function initApp(): void {
   document.getElementById('gemfx-contact')!.addEventListener('click', () => switchTab('home', true));
 
   navContactLink.addEventListener('click', (e) => {
-    if (currentTab !== 'home') {
+    if (requested !== 'home' || currentTab !== 'home') {
       e.preventDefault();
       switchTab('home', true);
     }
@@ -406,53 +427,53 @@ function initApp(): void {
   });
 
   window.setInterval(() => {
-    if (currentTab === 'home' && consoleVisible) {
+    if (graphicsRunning && !document.hidden && currentTab === 'home' && consoleVisible) {
       pipelineGraphic.firePacket(1, 'SIGNAL FLOW');
     }
   }, 3400);
 
   // Boot Defaults: Chinese (泛音谷) + Teenage Engineering Daylight Mode
   applyLanguage('zh');
-  applyTheme('light');
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+    try { if (localStorage.getItem('sinevalley.theme')) return; } catch {}
+    applyTheme(event.matches ? 'dark' : 'light');
+  });
   const followTabHash = () => {
-    const hashTab = window.location.hash.replace('#/', '') as TabId;
-    if (['hardware', 'dsp', 'app', 'sn1'].includes(hashTab)) {
-      switchTab(hashTab);
-    } else if (window.location.hash === '#/' && currentTab !== 'home') {
-      switchTab('home');
+    const tab = window.location.hash.slice(2) as TabId;
+    if (location.hash.startsWith('#/') && tabOrder.includes(tab)) switchTab(tab);
+    else if (location.hash === '#/' || requested === undefined || location.hash === '#contact') {
+      switchTab('home', location.hash === '#contact');
     }
   };
+  observeSignal(document.getElementById('latency-ruler')!);
   followTabHash();
   window.addEventListener('hashchange', followTabHash);
+  document.addEventListener('visibilitychange', syncHomeLoop);
 
-  // =========================================================
-  // 6. SILENT VISIBILITY-GATED 60FPS RENDER LOOP
-  // =========================================================
-  let prevMs = performance.now();
-  const startMs = prevMs;
-
-  const loop = (nowMs: number) => {
-    const dt = Math.min(0.05, (nowMs - prevMs) * 0.001);
-    prevMs = nowMs;
-
-    if (currentTab === 'home') {
-      const timeSec = (nowMs - startMs) * 0.001;
-      const energy = 0.28 + 0.12 * Math.sin(timeSec * 1.9);
-
-      if (heroVisible) {
-        heroGraphic.render(timeSec, dt, null, energy);
-      }
-      if (consoleVisible) {
-        pipelineGraphic.render(timeSec, dt, null, energy);
-      }
-
-
+  function syncHomeLoop() {
+    const active = graphicsRunning && currentTab==='home' && !document.hidden && (heroVisible || consoleVisible);
+    if (active && !homeFrame) {
+      prevMs = performance.now();
+      homeFrame = requestAnimationFrame(loop);
+    } else if (!active && homeFrame) {
+      cancelAnimationFrame(homeFrame);
+      homeFrame = 0;
     }
+  }
 
-    requestAnimationFrame(loop);
-  };
-
-  requestAnimationFrame(loop);
+  function loop(now:number) {
+    homeFrame=0;
+    const dt=Math.min(.05,(now-prevMs)*.001);
+    prevMs=now;
+    const t=(now-startMs)*.001;
+    const energy=.28+.12*Math.sin(t*1.9);
+    if (heroVisible) heroGraphic.render(t,dt,null,energy);
+    if (consoleVisible) pipelineGraphic.render(t,dt,null,energy);
+    if (graphicsRunning && currentTab==='home' && !document.hidden && (heroVisible || consoleVisible)) {
+      homeFrame=requestAnimationFrame(loop);
+    }
+  }
 }
 
 if (document.readyState === 'loading') {

@@ -1,3 +1,5 @@
+import { observeSignal } from './routeMotion';
+import { heroSignals } from './heroSignals';
 import '../styles/appStudio.css';
 import type { Lang } from '../i18n/translations';
 
@@ -184,7 +186,7 @@ const APP_COPY = {
     moveLeft: '← 前移',
     moveRight: '后移 →',
     slotsUnit: '槽',
-    capTag: '01 // 精炼核心功能体系',
+    capTag: '01 · 核心功能',
     capTitle: '从音色编辑到硬件同步',
     caps: [
       {
@@ -218,7 +220,7 @@ const APP_COPY = {
         desc: '支持定制独立图标、品牌主题色与深浅模式、专属效果器视觉与多语言界面，并协助完成双端应用商店上架与长期版本迭代维护。',
       },
     ],
-    kitTag: '02 // DESIGNED FOR MUSICIANS',
+    kitTag: '02 · 音频控件与路由',
     kitTitle: '音频控件图鉴',
     kitItems: [
       'Rotary Knob 精密旋钮',
@@ -231,7 +233,7 @@ const APP_COPY = {
       'Tuner 调音仪表',
       'Preset Selector 预设管理',
     ],
-    modeTag: '03 // 合作交付模式',
+    modeTag: '03 · 合作模式',
     modes: [
       {
         code: 'WHITE-LABEL // 白牌快速定制',
@@ -353,6 +355,19 @@ const APP_COPY = {
 };
 
 export class AudioAppStudioView {
+  private running = true;
+  private workbenchInView = false;
+  private workbenchObserver = new IntersectionObserver(([entry]) => {
+    this.workbenchInView = entry.isIntersecting;
+    this.scheduleLoop();
+  });
+  public setRunning(value:boolean): void {
+    this.running = value;
+    this.scheduleLoop();
+  }
+  private heroObserver = new IntersectionObserver(([entry]) => {
+    (entry.target as HTMLElement).style.setProperty('--hero-play', entry.isIntersecting ? 'running' : 'paused');
+  });
   private container: HTMLElement;
   private lang: Lang = 'zh';
   private device: DeviceMode = 'tablet';
@@ -402,17 +417,30 @@ export class AudioAppStudioView {
 
   constructor(container: HTMLElement, onBackHome: () => void, onJumpContact: () => void) {
     this.container = container;
+    container.addEventListener('animationend', event => {
+      if (event.animationName === 'hero-camera-entry') {
+        const hero = (event.target as HTMLElement).closest<HTMLElement>('.app-hero-product');
+        if (hero) delete hero.dataset.boot;
+      }
+    });
     this.onBackHome = onBackHome;
     this.onJumpContact = onJumpContact;
     document.addEventListener('visibilitychange',()=>this.scheduleLoop());
     this.reduced.addEventListener('change', () => {
       if (this.reduced.matches) {
+        const hero = this.container.querySelector<HTMLElement>('.app-hero-product');
+        if (hero) delete hero.dataset.boot;
         this.container.querySelectorAll('.mock-slot').forEach(cell => {
           cell.getAnimations().forEach(animation => animation.cancel());
         });
       }
       this.scheduleLoop();
     });
+  }
+
+  public setTheme(dark: boolean): void {
+    const source = this.container.querySelector<HTMLSourceElement>('.app-hero-spread picture source');
+    if (source) source.media = dark ? 'all' : 'not all';
   }
 
   public setLanguage(lang: Lang): void {
@@ -422,13 +450,32 @@ export class AudioAppStudioView {
     }
   }
 
+  private heroVisit = 0;
+
+  private armHero(): void {
+    const hero = this.container.querySelector<HTMLElement>('.app-hero-product')!;
+    const visit = ++this.heroVisit;
+    if (this.reduced.matches) return;
+    hero.dataset.boot = 'armed';
+    const ready = () => {
+      if (visit === this.heroVisit && hero.isConnected && !this.reduced.matches) hero.dataset.boot = 'ready';
+    };
+    hero.querySelector('img')!.decode().then(ready, () => {
+      if (visit === this.heroVisit) delete hero.dataset.boot;
+    });
+  }
+
   public show(): void {
     this.container.hidden = false;
     if (this.renderedLanguage !== this.lang) this.render();
+    this.armHero();
     this.scheduleLoop();
   }
 
   public hide(): void {
+    ++this.heroVisit;
+    const hero = this.container.querySelector<HTMLElement>('.app-hero-product');
+    if (hero) delete hero.dataset.boot;
     this.container.hidden = true;
     this.stopLoop();
   }
@@ -436,7 +483,7 @@ export class AudioAppStudioView {
   private scheduleLoop(): void {
     const active=this.screenTab==='rhythm' && this.isPlaying || this.screenTab==='tuner'
       || this.device==='desktop' && !this.reduced.matches;
-    if(this.container.hidden || document.hidden || !active)this.stopLoop();
+    if(!this.running || !this.workbenchInView || this.container.hidden || document.hidden || !active)this.stopLoop();
     else this.startLoop();
   }
 
@@ -559,46 +606,216 @@ export class AudioAppStudioView {
       <span class="mono-label">${p.label}</span><em class="mono-label">${p.val}%</em></button>`;
   }
 
-  private routingDiagram(slot: EffectSlot): string {
-    const throughEffect = slot.active && !this.globalBypass;
-    const zh = this.lang === 'zh';
-    const status = this.globalBypass ? (zh ? '全局旁通' : 'Global bypass')
-      : throughEffect ? (zh ? '效果接入' : 'Effect engaged') : (zh ? '直接输出' : 'Direct out');
-    return `<button type="button" class="kit-routing" data-slot-bypass="${this.selectedSlotIdx}"
-      data-path="${throughEffect ? 'effect' : 'direct'}" aria-pressed="${!slot.active}"
-      aria-label="${slot.code} ${zh ? '旁通' : 'bypass'}" title="${status}">
-      <span class="route-heading"><b>${slot.code}</b><span>${status}</span></span>
-      <svg viewBox="0 0 200 66" aria-hidden="true">
-        <g class="route-wire route-effect"><path d="M18 40H35L58 15H76 M124 15H142L165 40H182"/>
-          <rect x="76" y="5" width="48" height="20" rx="3"/><text x="100" y="18">FX</text></g>
-        <g class="route-wire route-direct"><path d="M18 40H182"/><text x="100" y="54">DIRECT</text></g>
-        <g class="route-jacks"><circle cx="15" cy="40" r="3"/><circle cx="185" cy="40" r="3"/>
-          <text x="15" y="56">IN</text><text x="185" y="56">OUT</text></g>
-      </svg></button>`;
+  private buildElektronPaths(): { activeD: string; passiveD: string; engagedCount: number } {
+    const routingIndices = [0, 2, 3, 4, 5]; // GT, DRV, AMP, IR, DLY
+    const xCenters = [108, 224, 340, 456, 572];
+    const boxW = 74;
+    const mainY = 44;
+    const bypassY = 92;
+
+    const activeSegments: string[] = [];
+    const passiveSegments: string[] = [];
+    let engagedCount = 0;
+
+    // Input lead-in line (always carries live audio into chain)
+    activeSegments.push(`M 36 ${mainY} L ${xCenters[0] - 54} ${mainY}`);
+
+    routingIndices.forEach((slotIdx, i) => {
+      const slot = this.slots[slotIdx];
+      const cx = xCenters[i];
+      const splitX = cx - 54;
+      const mergeX = cx + 54;
+      const leftEdge = cx - boxW / 2;
+      const rightEdge = cx + boxW / 2;
+      const isEngaged = slot.active && !this.globalBypass;
+      if (isEngaged) engagedCount++;
+
+      const throughPath = `M ${splitX} ${mainY} L ${leftEdge} ${mainY} M ${rightEdge} ${mainY} L ${mergeX} ${mainY}`;
+      const detourPath = `M ${splitX} ${mainY} L ${splitX + 10} ${bypassY} L ${mergeX - 10} ${bypassY} L ${mergeX} ${mainY}`;
+
+      if (isEngaged) {
+        activeSegments.push(throughPath);
+        passiveSegments.push(detourPath);
+      } else {
+        passiveSegments.push(throughPath);
+        activeSegments.push(detourPath);
+      }
+
+      const nextX = i < routingIndices.length - 1 ? xCenters[i + 1] - 54 : 648;
+      activeSegments.push(`M ${mergeX} ${mainY} L ${nextX} ${mainY}`);
+    });
+
+    return {
+      activeD: activeSegments.join(' '),
+      passiveD: passiveSegments.join(' '),
+      engagedCount,
+    };
+  }
+
+  private renderElektronRouting(): string {
+    const routingIndices = [0, 2, 3, 4, 5];
+    const xCenters = [108, 224, 340, 456, 572];
+    const boxW = 74;
+    const boxH = 34;
+    const mainY = 44;
+    const bypassY = 92;
+    const { activeD, passiveD, engagedCount } = this.buildElektronPaths();
+
+    return `
+      <div class="elektron-schematic">
+        <div class="elektron-head">
+          <div>
+            <span class="elektron-title">${this.lang === 'zh' ? '信号链与旁通路由' : 'Signal Chain & Bypass Routing'}</span>
+            <p class="elektron-sub">${
+              this.lang === 'zh'
+                ? '点击任意效果模块切换旁通，橙色信号线实时改道绕行。'
+                : 'Click any block to toggle bypass and watch the orange signal path reroute.'
+            }</p>
+          </div>
+          <span class="mono-label elektron-stat" id="elektron-stat">${
+            this.lang === 'zh' ? `48 kHz · ${engagedCount}/5 激活` : `48 kHz · ${engagedCount}/5 ACTIVE`
+          }</span>
+        </div>
+
+        <div class="elektron-stage" id="elektron-stage">
+          <svg class="elektron-svg" viewBox="0 0 684 118" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive audio signal routing">
+            <path class="el-rail-passive" id="el-rail-passive" d="${passiveD}" />
+            <defs><clipPath id="elektron-reveal"><rect class="signal-draw" width="684" height="118"/></clipPath></defs>
+            <path clip-path="url(#elektron-reveal)" class="el-rail-active" id="el-rail-active" d="${activeD}" />
+
+            <circle cx="32" cy="${mainY}" r="4" class="el-io-dot" />
+            <text x="10" y="${mainY + 4}" class="el-io-txt">IN</text>
+            <circle cx="652" cy="${mainY}" r="4" class="el-io-dot" />
+            <text x="660" y="${mainY + 4}" class="el-io-txt">OUT</text>
+
+            ${routingIndices
+              .map((slotIdx, i) => {
+                const slot = this.slots[slotIdx];
+                const cx = xCenters[i];
+                const isEngaged = slot.active && !this.globalBypass;
+                const isSelected = slotIdx === this.selectedSlotIdx;
+                return `
+                  <g
+                    class="el-node ${isEngaged ? 'is-on' : 'is-bypassed'} ${isSelected ? 'is-selected' : ''}"
+                    data-el-slot="${slotIdx}"
+                    data-slot-bypass="${slotIdx}"
+                    tabindex="0"
+                    role="button"
+                    aria-pressed="${!slot.active}"
+                    aria-label="${slot.code} bypass"
+                  >
+                    <rect x="${cx - boxW / 2}" y="${mainY - boxH / 2}" width="${boxW}" height="${boxH}" rx="3" />
+                    <text x="${cx}" y="${mainY - 1}" text-anchor="middle" class="el-node-code">${slot.code}</text>
+                    <text x="${cx}" y="${mainY + 11}" text-anchor="middle" class="el-node-state">${
+                  isEngaged ? 'ON' : 'BYPASS'
+                }</text>
+                    <text x="${cx}" y="${bypassY + 14}" text-anchor="middle" class="el-detour-lbl">${
+                  isEngaged ? '' : 'BYPASS'
+                }</text>
+                  </g>
+                `;
+              })
+              .join('')}
+          </svg>
+        </div>
+      </div>
+    `;
   }
 
   private catalog(): string {
     const c = APP_COPY[this.lang];
     const slot = this.slots[this.selectedSlotIdx];
     const level = slot.params[2];
-    const art = [
-      this.knob(0),
-      `<label class="kit-fader"><input type="range" min="0" max="100" value="${level.val}" data-kit-fader aria-label="${level.label}"></label>`,
-      this.routingDiagram(slot),
-      `<div class="kit-vu" aria-hidden="true"><i></i><i></i></div>`,
-      `<svg class="kit-eq" viewBox="0 0 140 60" aria-hidden="true"><path d="M3 13H137M3 30H137M3 47H137M29 4V55M70 4V55M111 4V55" stroke="#c7c7bd" fill="none"/><path d="M3 44C22 44 24 13 45 16S70 49 89 33S119 20 137 22" fill="none" stroke="#ff5500" stroke-width="2"/></svg>`,
-      `<div class="kit-chain" aria-hidden="true"><b>GT</b><b>AMP</b><b>IR</b></div>`,
-      `<div class="kit-drum">${this.pattern[0]
-        .map((on, i) => `<button data-seq-r="0" data-seq-c="${i}" aria-label="Kick step ${i + 1}" aria-pressed="${on}"></button>`)
-        .join('')}</div>`,
-      `<div class="kit-tuner" aria-hidden="true"><i></i><b>E2</b></div>`,
-      `<select class="kit-presets" data-kit-preset aria-label="${c.presetListTitle}">${['CLEAN', 'CRUNCH', 'LEAD', 'SYNTH']
-        .map((name, i) => `<option value="${i}" ${this.activePreset === i ? 'selected' : ''}>0${i + 1} · ${name}</option>`)
-        .join('')}</select>`,
-    ];
-    return c.kitItems
-      .map((label, i) => `<figure class="kit-specimen"><div class="kit-object">${art[i]}</div><figcaption>${label}</figcaption></figure>`)
-      .join('');
+    const str = GUITAR_STRINGS[this.tunerStringIdx];
+
+    return `
+      <!-- Row 1: 2-Col Interactive Elektron Routing Schematic + 1-Col Tight Parameter Pair -->
+      <div class="kit-row-hero">
+        <div class="kit-cell kit-cell-routing">
+          ${this.renderElektronRouting()}
+        </div>
+
+        <div class="kit-cell kit-cell-params">
+          <div class="kit-cell-head">
+            <span class="kit-cell-title">${this.lang === 'zh' ? '参数控制示例' : 'Parameter Controls'}</span>
+            <span class="mono-label kit-cell-meta" id="kit-param-meta">${slot.code} · ${slot.params[0].label} / ${level.label}</span>
+          </div>
+          <div class="kit-param-pair">
+            <div class="kit-param-item">
+              ${this.knob(0)}
+              <span class="kit-subcap">${this.lang === 'zh' ? '精密旋钮' : 'Rotary Knob'}</span>
+            </div>
+            <div class="kit-param-item kit-param-fader">
+              <label class="kit-fader"><input type="range" min="0" max="100" value="${level.val}" data-kit-fader aria-label="${level.label}"></label>
+              <span class="mono-label kit-fader-val">${level.label} ${level.val}%</span>
+              <span class="kit-subcap">${this.lang === 'zh' ? '直滑推子' : 'Precision Fader'}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Wide Horizontal Banner #1 — 16-Step Drum Sequencer + Presets -->
+      <div class="kit-banner">
+        <div class="kit-banner-info">
+          <span class="kit-cell-title">${this.lang === 'zh' ? '16-Step 步进鼓机' : '16-Step Sequencer'}</span>
+          <span class="mono-label kit-cell-meta">${this.bpm} BPM · 4/4 · SWING ${this.swing}%</span>
+        </div>
+        <div class="kit-banner-drum">
+          ${this.pattern[0]
+            .map(
+              (on, i) => `
+            <button
+              type="button"
+              class="kit-step-pill ${on ? 'is-on' : ''} ${i % 4 === 0 ? 'is-bar' : ''}"
+              data-seq-r="0"
+              data-seq-c="${i}"
+              aria-label="Kick step ${i + 1}"
+              aria-pressed="${on}"
+            ></button>`
+            )
+            .join('')}
+        </div>
+        <div class="kit-banner-right">
+          <select class="kit-presets" data-kit-preset aria-label="${c.presetListTitle}">
+            ${['CLEAN', 'CRUNCH', 'LEAD', 'SYNTH']
+              .map((name, i) => `<option value="${i}" ${this.activePreset === i ? 'selected' : ''}>0${i + 1} · ${name}</option>`)
+              .join('')}
+          </select>
+        </div>
+      </div>
+
+      <!-- Row 3: Wide Horizontal Banner #2 — Chromatic Tuner + Pedal Switch & VU -->
+      <div class="kit-banner kit-banner-tuner">
+        <div class="kit-banner-info">
+          <span class="kit-cell-title">${this.lang === 'zh' ? '实时调音表与踏板仪表' : 'Chromatic Tuner & Metering'}</span>
+          <span class="mono-label kit-cell-meta">${str.note} · ${str.hz.toFixed(1)} Hz · A4 ${this.tunerRefHz} Hz</span>
+        </div>
+        <div class="kit-banner-scale" aria-hidden="true">
+          <div class="kit-tuner-wide">
+            ${Array.from({ length: 25 })
+              .map((_, i) => `<i class="${i === 12 ? 'center' : i % 6 === 0 ? 'major' : ''}"></i>`)
+              .join('')}
+          </div>
+          <span class="mono-label kit-tuner-read">${str.note} · 0.0 CENT</span>
+        </div>
+        <div class="kit-banner-meters">
+          <button
+            type="button"
+            class="pedal-switch kit-switch-mini"
+            data-engaged="${String(slot.active && !this.globalBypass)}"
+            data-slot-bypass="${this.selectedSlotIdx}"
+            aria-label="${slot.code} bypass"
+            aria-pressed="${!slot.active}"
+            title="Footswitch"
+          >
+            <img src="./app-media/${slot.active ? 'footswitch' : 'footswitch-off'}.png" srcset="./app-media/${
+      slot.active ? 'footswitch' : 'footswitch-off'
+    }-160.webp 160w, ./app-media/${slot.active ? 'footswitch' : 'footswitch-off'}.png 512w" sizes="54px" width="54" height="54" alt="" loading="lazy">
+          </button>
+          <div class="kit-vu kit-vu-compact" aria-hidden="true"><i></i><i></i></div>
+        </div>
+      </div>
+    `;
   }
 
   private renderMockupBody(tab: AppScreenTab): string {
@@ -908,9 +1125,12 @@ export class AudioAppStudioView {
             </div>
           </div>
 
-          <img class="app-family" src="./app-media/hero.webp"
+          <div class="app-hero-product"><div class="hero-camera"><picture>
+            <source media="${document.documentElement.dataset.theme === 'dark' ? 'all' : 'not all'}" srcset="./app-media/hero-night-840.webp 840w, ./app-media/hero-night.webp 2400w" sizes="(max-width:760px) 100vw, 60vw">
+            <img class="app-family" src="./app-media/hero.webp"
             srcset="./app-media/hero-840.webp 840w, ./app-media/hero.webp 2400w" sizes="(max-width:760px) 100vw, 60vw" width="2400" height="1600" fetchpriority="high"
             alt="${this.lang === 'zh' ? '手机、平板和桌面工作站与由橙色 USB-C 线连接的 GemFX 硬件' : 'Phone, tablet and desktop workstation alongside GemFX hardware connected by an orange USB-C cable'}">
+          </picture>${heroSignals()}</div></div>
         </header>
 
         <!-- INTERACTIVE MULTI-DEVICE & WHITE-LABEL STUDIO -->
@@ -995,11 +1215,11 @@ export class AudioAppStudioView {
           </div>
         </div>
 
-        <!-- 02 // Audio UI Component Kit -->
+        <!-- 02 // Audio UI Component Kit (Asymmetric Elektron Layout) -->
         <div class="app-section app-kit-section">
-          <div class="section-tag mono-label">${c.kitTag}</div>
+          <div class="section-tag">${c.kitTag}</div>
           <h3 class="app-kit-title">${c.kitTitle}</h3>
-          <div class="app-kit-grid mono-label">
+          <div class="app-kit-layout">
             ${this.catalog()}
           </div>
         </div>
@@ -1036,6 +1256,11 @@ export class AudioAppStudioView {
       </div>
     `;
 
+    observeSignal(this.container.querySelector('.elektron-stage')!);
+    this.workbenchObserver.disconnect();
+    this.workbenchObserver.observe(this.container.querySelector('.app-studio-shell')!);
+    this.heroObserver.disconnect();
+    this.heroObserver.observe(this.container.querySelector('.app-hero-product')!);
     const pads=Array.from(this.container.querySelectorAll<HTMLElement>('.seq-pad'));
     this.columns=Array.from({length:16},(_,step)=>pads.filter(pad=>Number(pad.dataset.seqC)===step));
     this.ruler=Array.from(this.container.querySelectorAll<HTMLElement>('[data-step-head]'));
@@ -1113,20 +1338,48 @@ export class AudioAppStudioView {
     this.container.querySelector('.mock-ed-code')!.textContent =
       `SLOT 0${this.selectedSlotIdx + 1} · ${active.code} // ${engaged ? 'ACTIVE' : 'BYPASS'}`;
     this.container.querySelector('.mock-editor-head h4')!.textContent = zh ? active.nameZh : active.nameEn;
-    const routing = this.container.querySelector<HTMLElement>('.kit-routing')!;
-    routing.dataset.path = engaged ? 'effect' : 'direct';
-    routing.title = this.globalBypass ? (zh ? '全局旁通' : 'Global bypass') :
-      engaged ? (zh ? '效果接入' : 'Effect engaged') : (zh ? '直接输出' : 'Direct out');
-    routing.querySelector('.route-heading b')!.textContent = active.code;
-    routing.querySelector('.route-heading span')!.textContent = routing.title;
-    const pedal = this.container.querySelector<HTMLElement>('.pedal-switch')!;
-    pedal.dataset.engaged = String(engaged);
-    for (const button of [routing, pedal]) {
-      button.dataset.slotBypass = String(this.selectedSlotIdx);
-      button.setAttribute('aria-pressed', String(!active.active));
-      button.setAttribute('aria-label', active.code + (zh ? ' 旁通' : ' bypass'));
+    // Update live Elektron Signal Routing Schematic (zero DOM flicker!)
+    const { activeD, passiveD, engagedCount } = this.buildElektronPaths();
+    this.container.querySelector('#el-rail-active')?.setAttribute('d', activeD);
+    this.container.querySelector('#el-rail-passive')?.setAttribute('d', passiveD);
+    const elStat = this.container.querySelector('#elektron-stat');
+    if (elStat) {
+      elStat.textContent = zh ? `48 kHz · ${engagedCount}/5 激活` : `48 kHz · ${engagedCount}/5 ACTIVE`;
     }
-    this.container.querySelector<HTMLSelectElement>('[data-kit-preset]')!.value = String(this.activePreset);
+    this.container.querySelectorAll<SVGGElement>('[data-el-slot]').forEach((node) => {
+      const idx = Number(node.dataset.elSlot);
+      const slot = this.slots[idx];
+      const on = slot.active && !this.globalBypass;
+      node.classList.toggle('is-on', on);
+      node.classList.toggle('is-bypassed', !on);
+      node.classList.toggle('is-selected', idx === this.selectedSlotIdx);
+      node.setAttribute('aria-pressed', String(!slot.active));
+      const stateTxt = node.querySelector('.el-node-state');
+      if (stateTxt) stateTxt.textContent = on ? 'ON' : 'BYPASS';
+      const detourTxt = node.querySelector('.el-detour-lbl');
+      if (detourTxt) detourTxt.textContent = on ? '' : 'BYPASS';
+    });
+
+    const paramMeta = this.container.querySelector('#kit-param-meta');
+    if (paramMeta) {
+      paramMeta.textContent = `${active.code} · ${active.params[0].label} / ${active.params[2].label}`;
+    }
+
+    const pedal = this.container.querySelector<HTMLElement>('.pedal-switch');
+    if (pedal) {
+      pedal.dataset.engaged = String(engaged);
+      pedal.dataset.slotBypass = String(this.selectedSlotIdx);
+      pedal.setAttribute('aria-pressed', String(!active.active));
+      pedal.setAttribute('aria-label', active.code + (zh ? ' 旁通' : ' bypass'));
+      const img = pedal.querySelector('img');
+      if (img) {
+        const base = engaged ? 'footswitch' : 'footswitch-off';
+        img.src = `./app-media/${base}.png`;
+        img.srcset = `./app-media/${base}-160.webp 160w, ./app-media/${base}.png 512w`;
+      }
+    }
+    const presetSel = this.container.querySelector<HTMLSelectElement>('[data-kit-preset]');
+    if (presetSel) presetSel.value = String(this.activePreset);
     active.params.forEach((param, index) => this.paintParameter(index, param.val));
   }
 
@@ -1328,6 +1581,8 @@ export class AudioAppStudioView {
     if (index === 2 && fader) {
       fader.value = String(value);
       fader.setAttribute('aria-label', slot.params[index].label);
+      const fv = this.container.querySelector<HTMLElement>('.kit-fader-val');
+      if (fv) fv.textContent = `${slot.params[index].label} ${value}%`;
     }
     const graph = this.container.querySelector('.mock-eq-svg');
     if (graph) {
@@ -1414,12 +1669,19 @@ export class AudioAppStudioView {
       });
     });
 
-    this.container.querySelectorAll<HTMLButtonElement>('[data-slot-bypass]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
+    this.container.querySelectorAll<HTMLElement>('[data-slot-bypass]').forEach((btn) => {
+      const toggle = (e: Event) => {
         e.stopPropagation();
         const idx = Number(btn.dataset.slotBypass);
         this.slots[idx].active = !this.slots[idx].active;
         this.refreshChain();
+      };
+      btn.addEventListener('click', toggle);
+      btn.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggle(e);
+        }
       });
     });
 

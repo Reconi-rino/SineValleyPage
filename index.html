@@ -2,7 +2,18 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='2' width='12' height='12' fill='%23ff5500'/%3E%3C/svg%3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Resolve the viewing preference before the first paint.
+      const systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
+      let dark = systemDark;
+      try {
+        const saved = localStorage.getItem('sinevalley.theme');
+        if (saved === 'light' || saved === 'dark') dark = saved === 'dark';
+      } catch {}
+      if (dark) document.documentElement.dataset.theme = 'dark';
+    </script>
     <title>泛音谷 SineValley — 嵌入式音频 OEM / ODM 全链路方案 · GemFX</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,6 +47,7 @@
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="sn1" id="tab-sn1">
           SN-1
         </button>
+        <span class="tab-indicator" aria-hidden="true"></span>
       </nav>
 
       <!-- 右侧控制：主题 + 中/英切换 + 商务 -->
@@ -48,6 +60,7 @@
         </button>
         <a href="#contact" class="nav-contact mono-label" id="nav-contact-link">商务合作</a>
       </div>
+      <span class="nav-scan" aria-hidden="true"></span>
     </header>
 
     <!-- =========================================================
@@ -134,7 +147,7 @@
           </div>
 
           <!-- 精密延迟对比标尺 -->
-          <div class="latency-ruler">
+          <div class="latency-ruler" id="latency-ruler">
             <div class="ruler-header mono-label">
               <span id="ruler-head-left">LATENCY BENCHMARK // 延迟基准实测 (48 kHz / 32-BIT)</span>
               <span id="ruler-head-right">越短越接近纯模拟手感</span>
@@ -146,7 +159,7 @@
                 <span class="ruler-note mono-label" id="r1-note">SUB-MILLISECOND · DSP 核心管线处理</span>
               </div>
               <div class="ruler-track">
-                <div class="ruler-fill fill-subms" style="width: 5.5%"></div>
+                <div class="ruler-fill fill-subms signal-draw" style="width: 5.5%"></div>
               </div>
               <div class="ruler-val accent mono-label">&lt; 0.5 ms</div>
             </div>
@@ -332,27 +345,35 @@
         </div>
 
         <section id="gemfx-oem" class="gfx" hidden aria-labelledby="gfx-title">
-          <header class="gfx-intro">
-            <div><p class="gfx-kicker">GemFX / OEM</p><h1 id="gfx-title"></h1></div>
-            <p data-copy="intro"></p>
-          </header>
-          <figure class="gfx-stage">
-            <figcaption><strong class="gfx-name"></strong><span class="gfx-caption"></span></figcaption>
-            <div class="gfx-content">
-              <div id="gfx-view" class="gfx-view" role="img"></div>
-              <svg class="gfx-leaders" aria-hidden="true" focusable="false" hidden>
-                <g><path pathLength="1"/><circle r="2.6"/></g>
-                <g><path pathLength="1"/><circle r="2.6"/></g>
-                <g><path pathLength="1"/><circle r="2.6"/></g>
-              </svg>
-              <section class="gfx-details" aria-labelledby="gfx-detail-title" hidden>
-                <h2 id="gfx-detail-title"></h2>
-                <dl><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div></dl>
-              </section>
-            </div>
-            <div class="gfx-picker" role="group"></div>
-          </figure>
-          <div class="gfx-foot"><small data-copy="note"></small><button id="gemfx-contact" class="btn-primary" type="button"></button></div>
+          <div class="gfx-spread">
+            <header class="gfx-intro">
+              <p class="gfx-kicker">GemFX · 嵌入式音频核心</p>
+              <h1 id="gfx-title">同一颗音频核心，<br>装进你的产品。</h1>
+              <p class="gfx-lead" data-copy="intro"></p>
+              <div class="gfx-specs mono-label" aria-label="Core specs"></div>
+              <div class="gfx-cta-row">
+                <button id="gemfx-contact" class="btn-primary mono-label" type="button"></button>
+              </div>
+            </header>
+
+            <figure class="gfx-stage">
+              <figcaption><strong class="gfx-name"></strong><span class="gfx-caption"></span></figcaption>
+              <div class="gfx-content">
+                <div id="gfx-view" class="gfx-view" role="img"></div>
+                <svg class="gfx-leaders" aria-hidden="true" focusable="false" hidden>
+                  <g><path pathLength="1"/><circle r="2.8"/></g>
+                  <g><path pathLength="1"/><circle r="2.8"/></g>
+                  <g><path pathLength="1"/><circle r="2.8"/></g>
+                </svg>
+                <section class="gfx-details" aria-labelledby="gfx-detail-title" hidden>
+                  <h2 id="gfx-detail-title"></h2>
+                  <dl><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div></dl>
+                </section>
+              </div>
+              <div class="gfx-picker" role="group"></div>
+            </figure>
+          </div>
+          <div class="gfx-foot"><small data-copy="note"></small></div>
         </section>
         <div id="sn1-detail-mount"></div>
         <div class="subpage-card">
